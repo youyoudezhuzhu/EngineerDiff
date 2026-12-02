@@ -247,6 +247,11 @@ QLabel#brandAuthor {{ color:{p.text_secondary}; font-size:8.5pt; padding-left:2p
 QLabel#pageTitle {{ color:{p.text}; font-size:18pt; font-weight:600; }}
 QLabel#sectionTitle {{ color:{p.text}; font-weight:600; }}
 QLabel#subtle {{ color:{p.text_secondary}; }}
+QLabel#versionChip {{ color:{p.text_secondary}; background:{p.secondary_surface};
+  border:1px solid {p.divider}; border-radius:10px; padding:2px 8px; font-size:8.5pt; }}
+QPushButton#updatePill {{ background:{p.accent_soft}; border:1px solid {p.accent};
+  color:{p.accent}; border-radius:12px; padding:3px 11px; font-weight:600; font-size:9pt; }}
+QPushButton#updatePill:hover {{ background:{p.hover_surface}; }}
 QWidget#appHeader {{ background:transparent; border-bottom:1px solid {p.divider}; }}
 QTabBar#modeNav::tab {{
     background:transparent; color:{p.text_secondary}; border:none;

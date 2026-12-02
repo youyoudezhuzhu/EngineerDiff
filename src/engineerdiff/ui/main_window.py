@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import sys
 import tempfile
 import threading
 from datetime import datetime
@@ -89,6 +90,8 @@ class MainWindow(QMainWindow):
         self._single_status: tuple[str, str, str, str] | None = None
         self._csv_stacks: dict[str, QStackedWidget] = {}
         self._temp_dir = tempfile.mkdtemp(prefix="engineerdiff-paste-")
+        self._update_worker = None
+        self._update_info = None
 
         self._build_ui()
         self._restore_geometry()
@@ -100,6 +103,9 @@ class MainWindow(QMainWindow):
         except Exception:
             pass
         self._update_ui_state()
+        # 源码运行不自动联网；便携版在用户允许时后台检查一次，不阻塞界面。
+        if getattr(sys, "frozen", False) and self._settings.auto_check_updates:
+            QTimer.singleShot(1500, self._auto_check_updates)
 
     # ================================================================== UI
     def showEvent(self, event) -> None:  # noqa: N802
@@ -135,6 +141,17 @@ class MainWindow(QMainWindow):
         self.nav.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         hl.addWidget(self.nav)
         hl.addStretch(1)
+        self.btn_update = QPushButton("发现新版本")
+        self.btn_update.setObjectName("updatePill")
+        self.btn_update.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_update.setToolTip("发现新版本，点击查看更新")
+        self.btn_update.setVisible(False)
+        self.btn_update.clicked.connect(self._open_update_dialog)
+        hl.addWidget(self.btn_update)
+        self.lbl_version_chip = QLabel(f"v{version.__version__}")
+        self.lbl_version_chip.setObjectName("versionChip")
+        self.lbl_version_chip.setToolTip(f"EngineerDiff {version.__version__}")
+        hl.addWidget(self.lbl_version_chip)
         self.btn_settings = self._tool_button("设置", "比较设置")
         hl.addWidget(self.btn_settings)
         root.addWidget(header)
@@ -152,8 +169,10 @@ class MainWindow(QMainWindow):
         # ---------- 顶部文件区 ----------
         self.file_panel = QFrame()
         self.file_panel.setObjectName("filePanel")
+        p = theme.palette()
         self.file_panel.setStyleSheet(
-            "QFrame#filePanel { background:#FFFFFF; border:1px solid #E0E0E0; border-radius:10px; }"
+            f"QFrame#filePanel {{ background:{p.card_bg}; border:1px solid {p.divider};"
+            " border-radius:10px; }"
         )
         fp = QVBoxLayout(self.file_panel)
         fp.setContentsMargins(8, 7, 8, 7)
@@ -436,8 +455,8 @@ class MainWindow(QMainWindow):
         except Exception:
             pass
         self.file_panel.setStyleSheet(
-            f"QFrame#filePanel {{ background:transparent; border:none;"
-            f"border-bottom:1px solid {p.divider}; border-radius:0; }}"
+            f"QFrame#filePanel {{ background:{p.card_bg}; border:1px solid {p.divider};"
+            " border-radius:10px; }"
         )
         self.warning_bar.setStyleSheet(
             f"QFrame {{ background:{p.warning_bg}; border:1px solid {p.warning}; border-radius:6px; }}"
@@ -502,6 +521,7 @@ class MainWindow(QMainWindow):
         s.sync_scroll = q.value("general/sync_scroll", True, type=bool)
         s.only_diffs = q.value("general/only_diffs", False, type=bool)
         s.ocr_cache = q.value("general/ocr_cache", True, type=bool)
+        s.auto_check_updates = q.value("general/auto_check_updates", True, type=bool)
         s.theme = str(q.value("general/theme", "system"))
         if s.theme not in ("system", "light", "dark"):
             s.theme = "system"
@@ -522,6 +542,7 @@ class MainWindow(QMainWindow):
         q.setValue("general/sync_scroll", s.sync_scroll)
         q.setValue("general/only_diffs", s.only_diffs)
         q.setValue("general/ocr_cache", s.ocr_cache)
+        q.setValue("general/auto_check_updates", s.auto_check_updates)
         q.setValue("general/theme", s.theme)
 
     def _switch_page(self, index: int) -> None:
@@ -570,6 +591,38 @@ class MainWindow(QMainWindow):
             self.lbl_state.setText("设置已保存，将在下一次比较时生效。")
             if self._result is not None:
                 self.lbl_state.setText("设置已保存；点击“重新比较”应用新设置。")
+
+    # ------------------------------------------------------------------ 更新
+    def _auto_check_updates(self) -> None:
+        if self._update_worker is not None:
+            return
+        from .update_dialog import UpdateCheckWorker
+
+        worker = UpdateCheckWorker(self)
+        self._update_worker = worker
+        worker.found.connect(self._on_update_found)
+        worker.failed.connect(lambda _message: None)
+        worker.finished.connect(self._on_update_check_finished)
+        worker.start()
+
+    def _on_update_found(self, info) -> None:
+        self._update_info = info
+        self.btn_update.setText(f"新版本 v{info.version}")
+        self.btn_update.setVisible(True)
+        self.btn_update.setToolTip(f"发现新版本 v{info.version}，点击查看更新")
+
+    def _on_update_check_finished(self) -> None:
+        if self._update_worker is not None:
+            self._update_worker.deleteLater()
+            self._update_worker = None
+
+    def _open_update_dialog(self) -> None:
+        if self._update_info is None:
+            self._auto_check_updates()
+            return
+        from .update_dialog import UpdateDialog
+
+        UpdateDialog(self._update_info, self).exec()
 
     def _clear_ocr_cache(self) -> None:
         try:
@@ -823,7 +876,7 @@ class MainWindow(QMainWindow):
             self.lbl_ocr.setText("OCR：RapidOCR（CPU，离线）")
             self.lbl_ocr.setToolTip(
                 f"{result.image.left.engine if result.image else 'RapidOCR'}；"
-                "模型随安装包分发，无需联网"
+                "模型随便携包分发，识别过程无需联网"
             )
         warnings = list(dict.fromkeys(result.warnings))
         self._set_warnings(warnings)
@@ -1523,6 +1576,9 @@ class MainWindow(QMainWindow):
             self._worker.wait(8000)
             if self._worker.isRunning():
                 self._worker.wait()
+        if self._update_worker is not None and self._update_worker.isRunning():
+            # 更新检查有 10 秒网络超时；关闭时短暂等待，避免线程对象被销毁时仍在运行。
+            self._update_worker.wait(2500)
         try:
             import shutil
 

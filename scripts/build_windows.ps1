@@ -1,6 +1,6 @@
-<#
+﻿<#
 .SYNOPSIS
-    EngineerDiff Windows 构建脚本：PyInstaller one-dir -> 自检 -> 便携 zip -> Inno Setup 安装包 -> SHA-256。
+    EngineerDiff Windows 构建脚本：PyInstaller one-dir -> 自检 -> 便携 zip -> SHA-256。
 
 .DESCRIPTION
     在项目根目录执行（也可在 CI 中调用）：
@@ -8,15 +8,12 @@
 
     产物：
         dist\EngineerDiff\EngineerDiff.exe               PyInstaller one-dir
-        release\EngineerDiff-1.2.7-Setup-x64.exe         Inno Setup 安装包
-        release\EngineerDiff-1.2.7-portable-win64.zip    便携版 zip
-        release\sha256sums.txt                           以上文件的 SHA-256
+        release\EngineerDiff-<version>-portable-win64.zip 便携版 zip
+        release\sha256sums.txt                           便携包的 SHA-256
         build\windows-build-summary.json                  构建信息（版本/大小/哈希）
 
     参数：
         -SkipTests        跳过 pytest（CI 已单独跑过测试时使用）
-        -SkipInstaller    只构建 dist + 便携 zip，不生成安装包
-        -IsccPath <path>  指定 ISCC.exe（默认自动探测，必要时用 Chocolatey 安装）
         -Python <path>    指定 Python 解释器（默认优先 .venv\Scripts\python.exe）
 
 .NOTES
@@ -26,8 +23,6 @@
 [CmdletBinding()]
 param(
     [switch]$SkipTests,
-    [switch]$SkipInstaller,
-    [string]$IsccPath = '',
     [string]$Python = ''
 )
 
@@ -36,7 +31,6 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
 $specPath = Join-Path $root 'packaging\engineerdiff.spec'
-$issPath = Join-Path $root 'packaging\engineerdiff.iss'
 $distRoot = Join-Path $root 'dist'
 $distDir = Join-Path $distRoot 'EngineerDiff'
 $releaseDir = Join-Path $root 'release'
@@ -67,9 +61,7 @@ $summary = [ordered]@{
     python = ''
     version = ''
     pyinstaller = ''
-    iscc = ''
     dist_exe = ''
-    installer = ''
     portable_zip = ''
     sha256 = @{}
 }
@@ -189,43 +181,7 @@ try {
     $summary.sha256[[System.IO.Path]::GetFileName($portableZip)] = Get-Sha256 $portableZip
 
     # ------------------------------------------------------------------
-    # 6. Inno Setup 安装包
-    # ------------------------------------------------------------------
-    if (-not $SkipInstaller) {
-        if (-not $IsccPath) {
-            $IsccPath = & (Join-Path $root 'scripts\install_inno.ps1')
-            if ($LASTEXITCODE -ne 0 -or -not $IsccPath) {
-                throw '未找到可用的 Inno Setup（ISCC.exe）'
-            }
-        }
-        if (-not (Test-Path -LiteralPath $IsccPath)) {
-            throw "ISCC 路径不存在：$IsccPath"
-        }
-        # ISCC.exe 的版本资源为 0.0.0.0（Inno Setup 未写入 FileVersion），
-        # 不能用 FileVersion 判断版本；兼容性由实际编译验证。
-        $summary.iscc = "ISCC: $IsccPath"
-        Write-Host "ISCC: $IsccPath" -ForegroundColor Cyan
-        # 在 packaging 目录下运行 ISCC：Inno 的自定义语言文件使用
-        # "languages\ChineseSimplified.isl"（相对当前源目录），同时 .iss 中的
-        # ..\dist、..\release 等相对路径仍然正确。
-        Push-Location (Join-Path $root 'packaging')
-        try {
-            Invoke-Native $IsccPath @('/Qp', $issPath)
-        }
-        finally {
-            Pop-Location
-        }
-
-        $installerPath = Join-Path $releaseDir "EngineerDiff-$version-Setup-x64.exe"
-        if (-not (Test-Path -LiteralPath $installerPath)) {
-            throw "ISCC 未生成预期安装包：$installerPath"
-        }
-        $summary.installer = $installerPath
-        $summary.sha256[[System.IO.Path]::GetFileName($installerPath)] = Get-Sha256 $installerPath
-    }
-
-    # ------------------------------------------------------------------
-    # 7. sha256sums.txt + 构建摘要
+    # 6. sha256sums.txt + 构建摘要
     # ------------------------------------------------------------------
     $hashLines = @()
     foreach ($name in ($summary.sha256.Keys | Sort-Object)) {
@@ -242,7 +198,6 @@ try {
     Write-Host '========== 构建完成 ==========' -ForegroundColor Green
     Write-Host "  one-dir  : $distDir"
     if ($summary.portable_zip) { Write-Host "  portable : $($summary.portable_zip)" }
-    if ($summary.installer) { Write-Host "  installer: $($summary.installer)" }
     Write-Host "  sha256   : $hashFile"
     Write-Host "  summary  : $summaryFile"
     Get-Content -LiteralPath $hashFile | ForEach-Object { Write-Host "    $_" }

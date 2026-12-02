@@ -76,7 +76,7 @@ datas += rapidocr_data
 if RESOURCES_DIR.is_dir():
     datas.append((str(RESOURCES_DIR), "engineerdiff/resources"))
 
-# 3) 许可证与中文交付文档（随包分发；安装包会再放到安装目录根下）
+# 3) 许可证与中文交付文档（随包分发，位于便携包根目录）
 for _rel, _dest in (
     ("LICENSE", "."),
     ("README.md", "."),
@@ -132,7 +132,7 @@ except ImportError as exc:  # pragma: no cover - PySide6 是硬依赖
 #    vcruntime140_1.dll、concrt140.dll 等；干净的 Windows 可能没有安装 VC++ 运行库。
 #    按 Microsoft Visual C++ Redistributable 的再分发条款，可随应用分发这些 DLL
 #    （见 docs/third-party-licenses.md）。缺失时让构建直接失败，避免产出“装完打不开”
-#    的安装包。构建脚本还会额外复制一份到 dist 根目录，双保险。
+#    的便携包。构建脚本还会额外复制一份到 dist 根目录，双保险。
 if sys.platform == "win32":
     _system32 = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
     # 只允许再分发 release 版 VC++ 运行库；显式白名单避免把 msvcp140d*、

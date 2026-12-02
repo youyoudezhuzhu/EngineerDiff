@@ -4,7 +4,7 @@
 *.csv text eol=lf
 *.txt text eol=lf
 
-# PowerShell/Inno 脚本使用 CRLF 更符合 Windows 习惯
+# PowerShell 脚本使用 CRLF 更符合 Windows 习惯
 *.ps1 text eol=crlf
 *.iss text eol=crlf
 *.bat text eol=crlf

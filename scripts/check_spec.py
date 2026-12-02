@@ -3,12 +3,11 @@
 
 在构建前快速发现：
 * PyInstaller spec 语法错误、入口/图标/版本资源路径缺失；
-* 版本号在 pyproject.toml / version.py / version_info.txt / Inno Setup 脚本间不一致；
+* 版本号在 pyproject.toml / version.py / version_info.txt / 网页版 app.js 间不一致；
 * 关键收集项缺失（RapidOCR 模型、onnxruntime、cv2、PySide6 插件、console=False 等）；
 * requirements 中的 OpenCV/Pillow 版本与实测基线一致且无双 OpenCV 发行包；
-* LICENSE、交付文档、工作流文件存在。
-
-另外打印"Windows 专属项"清单，避免把 Linux 本地验证结果误当 Windows 结果。
+* LICENSE、交付文档、工作流文件存在；
+* 发布流程只构建便携版，不残留安装包（Inno Setup）配置。
 
 用法：
     python scripts/check_spec.py
@@ -23,12 +22,12 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SPEC = PROJECT_ROOT / "packaging" / "engineerdiff.spec"
-ISS = PROJECT_ROOT / "packaging" / "engineerdiff.iss"
 LAUNCHER = PROJECT_ROOT / "packaging" / "launcher.py"
 VERSION_INFO = PROJECT_ROOT / "packaging" / "version_info.txt"
-ISL = PROJECT_ROOT / "packaging" / "languages" / "ChineseSimplified.isl"
 ICON = PROJECT_ROOT / "src" / "engineerdiff" / "resources" / "engineerdiff.ico"
 PNG = PROJECT_ROOT / "src" / "engineerdiff" / "resources" / "engineerdiff.png"
+WEB_APP = PROJECT_ROOT / "web" / "js" / "app.js"
+WORKFLOW = PROJECT_ROOT / ".github" / "workflows" / "build-windows.yml"
 
 errors: list[str] = []
 warnings: list[str] = []
@@ -55,14 +54,14 @@ def module_version() -> str:
 
 
 def main() -> int:
-    for path in (SPEC, ISS, LAUNCHER, VERSION_INFO, ISL, ICON, PNG):
+    for path in (SPEC, LAUNCHER, VERSION_INFO, ICON, PNG, WEB_APP, WORKFLOW):
         ok(path.is_file(), f"缺少必要文件：{path.relative_to(PROJECT_ROOT)}")
     if errors:
         return report()
 
     version = module_version()
 
-    # --- pyproject / version.py / version_info.txt / iss 版本一致性 -------------
+    # --- pyproject / version.py / version_info.txt / 网页版 版本一致性 ----------
     pyproject = tomllib.loads(read(PROJECT_ROOT / "pyproject.toml"))
     ok(pyproject["project"]["version"] == version, "pyproject.toml 版本与 version.py 不一致")
     ok(pyproject["project"]["scripts"]["engineerdiff"] == "engineerdiff.app:main", "pyproject 入口契约不是 engineerdiff.app:main")
@@ -73,18 +72,21 @@ def main() -> int:
     if match:
         ok(".".join(match.groups()[:3]) == version, f"version_info.txt 版本 {match.groups()[:3]} != {version}")
 
-    iss = read(ISS)
-    iss_version = re.search(r'#define APP_VERSION "([^"]+)"', iss)
-    ok(iss_version is not None and iss_version.group(1) == version, "Inno Setup APP_VERSION 与 version.py 不一致")
-    ok("245CB9EB-4ABF-4388-BCAB-0DF568AED985" in iss, "Inno Setup AppId 不是预期稳定 GUID")
-    ok("AppId={#APP_GUID}" in iss, "Inno Setup AppId 未使用稳定 GUID 定义")
-    ok("PrivilegesRequired=lowest" in iss, "安装包未设置 per-user 安装（PrivilegesRequired=lowest）")
-    ok("{localappdata}\\Programs\\EngineerDiff" in iss, "安装目录不是 {localappdata}\\Programs\\EngineerDiff")
-    ok("EngineerDiff-{#APP_VERSION}-Setup-x64" in iss, "安装包输出文件名不符合约定")
-    ok("ChineseSimplified.isl" in iss, "安装包未引用简体中文语言文件")
-    ok("LicenseFile=" in iss, "安装包缺少许可页（LicenseFile）")
-    ok("desktopicon" in iss, "安装包缺少可选桌面快捷方式任务")
-    ok("uninstallexe" in iss, "安装包缺少卸载入口")
+    web_version = re.search(r"const WEB_VERSION = '([^']+)'", read(WEB_APP))
+    ok(web_version is not None, "web/js/app.js 缺少 WEB_VERSION")
+    if web_version:
+        ok(web_version.group(1) == version, f"网页版 WEB_VERSION {web_version.group(1)} != {version}")
+
+    # --- 发布流程只允许便携版 ------------------------------------------------
+    workflow = read(WORKFLOW)
+    ok("portable-win64.zip" in workflow, "工作流未上传便携版 zip")
+    ok("Setup-x64" not in workflow, "工作流仍包含安装包（Setup-x64）")
+    for needle, message in (
+        ("ISCC", "工作流仍引用 Inno Setup（ISCC）"),
+        ("Inno Setup", "工作流仍引用 Inno Setup"),
+        ("安装/自检/卸载冒烟", "工作流仍包含安装包冒烟步骤"),
+    ):
+        ok(needle not in workflow, message)
 
     # --- spec 内容 ------------------------------------------------------------
     spec = read(SPEC)
@@ -142,13 +144,10 @@ def main() -> int:
         "scripts/verify_bundle.py",
         "scripts/build_windows.ps1",
         "scripts/build_linux_check.sh",
-        "scripts/find_iscc.ps1",
-        "scripts/install_inno.ps1",
         "scripts/make_icons.py",
         "packaging/licenses/LGPL-3.0-only.txt",
         "packaging/licenses/Apache-2.0.txt",
         "packaging/licenses/PSF-2.0.txt",
-        "packaging/languages/README.md",
     ):
         ok((PROJECT_ROOT / rel).is_file(), f"缺少交付文件：{rel}")
 
@@ -160,12 +159,12 @@ def main() -> int:
     for pattern in ("dist/", "build/", "release/"):
         ok(pattern in gitignore, f".gitignore 未忽略 {pattern}")
 
-    print("\nWindows 专属项（Linux 本地构建无法验证，以 GitHub Actions windows-latest 为准）：")
+    print("\nWindows 专属项（Linux 本地构建无法验证，以 GitHub Actions windows-2022 为准）：")
     for item in (
         "EXE(icon=resources/engineerdiff.ico, version=packaging/version_info.txt) 仅在 win32 生效",
         "Qt 平台插件为 qwindows.dll（Linux 本地为 libqxcb.so）",
         "onnxruntime 为 onnxruntime.dll / onnxruntime_providers_shared.dll（Linux 为 .so）",
-        "Inno Setup 安装包只能在 Windows 上由 ISCC.exe 生成",
+        "便携 zip 的解压冒烟与在线更新替换流程只能在 Windows 上复核",
         "窗口版 exe 的 --self-test 退出码与报告需在 Windows 上复核",
     ):
         print(f"  - {item}")

@@ -1,6 +1,6 @@
 # 已知限制
 
-本文档记录 EngineerDiff 1.2.7 已确认的限制与边界，帮助用户正确理解比较结果。
+本文档记录 EngineerDiff 1.3.2 已确认的限制与边界，帮助用户正确理解比较结果。
 "未支持"不代表以后不会支持；如对某项有需求，可通过项目 Issue 反馈。
 
 ---
@@ -11,16 +11,17 @@
    （ARM64 Windows 可能通过 x64 仿真运行，但未做验证）。
 2. **不提供 macOS/Linux 发行版**。Linux 仅用于打包配置的依赖收集自检，
    不作为交付产物，也不保证 Linux 下的 GUI/OCR 行为与 Windows 一致。
-3. **安装包未做代码签名**：首次运行可能触发 Windows SmartScreen 提示，Windows 11
+3. **便携包未做代码签名**：首次运行可能触发 Windows SmartScreen 提示，Windows 11
    智能应用控制（SAC）则会直接拦截未签名应用且不提供单应用放行；这并不代表文件含
    恶意代码。请用随包 `sha256sums.txt` 校验后按 `docs/code-signing.md` 处理，
    处理建议见 [Windows Defender 误报处理](windows-defender.md)。
-4. **默认 per-user 安装**（`%LOCALAPPDATA%\Programs\EngineerDiff`）。经命令行
-   `/ALLUSERS` 可改装到 Program Files，但需要管理员权限，此模式未作为默认真实验证路径。
-5. **无自动更新/联网检查**：程序完全离线，不会检查新版本、不会上传任何数据。
+4. **只发布便携版**：不提供安装程序、开始菜单项或系统卸载入口；请解压到可写目录运行，
+   删除目录即完成卸载。程序目录不可写时无法使用应用内在线更新。
+5. **联网仅限检查更新**：打包版默认启动后检查一次 GitHub Releases（可在设置关闭），
+   下载更新时访问 GitHub；不上传文件、无遥测、无账号。比较与 OCR 过程完全离线。
 6. **设置保存在当前用户注册表**：便携版也复用同一用户设置与 OCR 缓存，不是
    "把配置放在程序目录"的完全绿色版。
-7. **UI 与安装包仅简体中文**：未提供英文或其他语言界面。
+7. **UI 仅简体中文**：未提供英文或其他语言界面。
 
 ## 2. 文件格式与读取
 
@@ -117,7 +118,7 @@
    但不支持文件夹比较、多窗口并行、任意基准自动选择。
 2. **只读查看**：不提供合并/编辑/保存文件、不生成差异报告文件、不支持打印/导出。
 3. **无三方合并（3-way merge）**：仅双文件比较。
-4. **无命令行非界面比较模式**：命令行仅用于 `--self-test`（安装包自检）与
+4. **无命令行非界面比较模式**：命令行仅用于 `--self-test`（便携包自检）与
    `--left/--right` 预填文件；不提供类似 `diff` 的纯命令行输出。
 5. **剪贴板粘贴限制**：支持粘贴图片与文件路径；**不支持**把复制的纯文本内容直接
    当作一侧文件比较（可先保存为 txt 再粘贴文件）。
@@ -147,31 +148,32 @@
 1. Excel/CSV 读取与比较在后台线程执行，但仍是单线程；超大文件耗时较长。
 2. 图片 OCR 为 CPU 推理（未使用 GPU），分辨率越高越慢；高分辨率截图建议先裁剪到
    关注区域。
-3. 安装包约数百 MB（Qt + ONNX Runtime + OCR 模型），便携版解压后占用相近。
+3. 便携包约数百 MB（Qt + ONNX Runtime + OCR 模型），解压后占用相近。
 4. OCR 缓存会占用用户磁盘，可在设置中清除。
 
 ## 6. 打包、测试与可验证性
 
-1. **真实 Windows 构建以 GitHub Actions `windows-latest` 为准**：仓库内
+1. **真实 Windows 构建以 GitHub Actions `windows-2022` 为准**：仓库内
    `scripts/build_linux_check.sh` 仅验证 PyInstaller 依赖收集（模型/Qt/动态库是否
    进入 dist），Linux 产物**不交付**，也不能代表 Windows 运行结果。
-2. **安装包实测由 CI 覆盖**：静默安装 → 安装目录断言（OCR 模型、Qt 插件、VC++ 运行库、
-   文档/许可证）→ 安装后 `--self-test`（断言退出码、`ok=true`、`frozen=true`）→
-   静默卸载并断言目录移除。该流程验证的是 CI 环境，不覆盖所有 Windows 版本/组策略环境。
+2. **便携包实测由 CI 覆盖**：校验 SHA-256 → 解压到全新目录 → 断言 OCR 模型、Qt 插件、
+   VC++ 运行库、文档/许可证 → 运行 `--self-test`（断言退出码、`ok=true`、
+   `frozen=true`）。该流程验证的是 CI 环境，不覆盖所有 Windows 版本/组策略环境；
+   在线更新的文件替换与回滚需要在真实程序目录中人工验证。
 3. **`--self-test` 覆盖引擎与模型，不覆盖完整 GUI 交互**：它检查文本/CSV/Excel 比较、
    OCR 模型、图片比较流程、界面组件导入等；真实鼠标操作、渲染效果由 offscreen 截图与
    人工验证补充。
 4. **自动化测试不等同于全部真实场景**：测试使用合成数据与生成截图，真实工程文件
    （复杂公式、加密、特殊样式、极端截图）建议抽样人工复核关键差异。
 5. **可复现性**：`requirements.txt` 锁定关键版本，但部分传递依赖使用版本区间；
-   不同时间构建的安装包字节可能不同，功能一致性以测试与自检为准。
+   不同时间构建的便携包字节可能不同，功能一致性以测试与自检为准。
 
 ## 7. 许可证与合规相关限制
 
-1. PySide6/Qt 以 LGPL-3.0 动态链接分发，用户可替换安装目录中的 Qt 库；替换后兼容性
+1. PySide6/Qt 以 LGPL-3.0 动态链接分发，用户可替换程序目录中的 Qt 库；替换后兼容性
    由用户自行负责。
 2. 随包 VC++ 运行库 DLL 属于 Microsoft 再分发组件，不在 MIT 许可范围内；
-   安装包附带的第三方许可证清单见 `THIRD-PARTY-NOTICES.md` 与 `LICENSES/`。
+   便携包附带的第三方许可证清单见 `THIRD-PARTY-NOTICES.md` 与 `LICENSES/`。
 3. OCR 模型来自 RapidOCR/PaddleOCR（Apache-2.0），模型精度/效果由上游决定，
    本软件不做精度承诺。
 
@@ -191,7 +193,7 @@
 
 ## 9. Windows 安全提示 / Smart App Control
 
-本项目未附带代码签名证书，PyInstaller exe 与 Inno Setup 安装包可能被 Microsoft Defender
+本项目未附带代码签名证书，PyInstaller exe 与便携包可能被 Microsoft Defender
 的启发式规则误报。**根治办法是使用受信任的代码签名证书重新签名**；项目提供
 [Windows Defender 误报处理](windows-defender.md) 与可选签名脚本 `scripts/sign_release.ps1`。
 
@@ -208,10 +210,10 @@
 
 ## 11. 代码签名 / 智能应用控制
 
-1. 当前 GitHub Release 的安装包与便携 exe **未使用代码签名证书**。Windows 11 智能应用控制
+1. 当前 GitHub Release 的便携包与 exe **未使用代码签名证书**。Windows 11 智能应用控制
    （Smart App Control）会阻止未签名或签名无效的应用，且**没有单应用白名单/放行入口**。
 2. 1.0.1 与 1.0.2 的正式 exe 经检查都未签名、PE 结构一致；1.0.2 只是新增批量模块导致
    哈希变化，不是本次功能改动引入的安全问题。SAC 可能因新哈希尚无云端信誉而拦截。
 3. 唯一适合分发的解决方式是使用受信任的代码签名证书/ Microsoft Trusted Signing 签名
-   `EngineerDiff.exe` 与安装包；否则只能在测试机关闭 SAC 或使用未启用 SAC 的环境。
+   `EngineerDiff.exe`（打包 zip 前）；否则只能在测试机关闭 SAC 或使用未启用 SAC 的环境。
 4. 详见 `docs/code-signing.md` 与 Microsoft Smart App Control FAQ。

@@ -14,7 +14,7 @@
 ├────────────────────────────────────────────────────────────────────┤
 │ Comparison orchestration                                           │
 │   compare.py：按文件类型调用引擎、汇总 warnings/elapsed              │
-│   self_test.py：安装包内 7 项端到端自检                             │
+│   self_test.py：便携包内 7 项端到端自检                             │
 │   batch.py：基准 + 多候选的或语义差异表                             │
 ├────────────────────────────────────────────────────────────────────┤
 │ Engines（无 Qt 依赖，可单测）                                       │
@@ -30,7 +30,7 @@
 │ FileLoader（file_loader.py）与资源                                   │
 ├────────────────────────────────────────────────────────────────────┤
 │ Packaging                                                          │
-│   PyInstaller onedir spec → Inno Setup → GitHub Actions Windows CI  │
+│   PyInstaller onedir spec → 便携 zip → GitHub Actions Windows CI    │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -82,12 +82,15 @@
 置信度、是否需要人工复核、详情。所有视图共用该模型，差异导航只依赖 `DiffItem`，
 因此文本、表格、图片的“上一处/下一处/序号/总数”行为一致。
 
-## 5. 打包与离线
+## 5. 打包、更新与离线
 
 - PyInstaller onedir：`EngineerDiff.exe` + `_internal`；显式收集 RapidOCR 3 个 ONNX 模型和
   config、ONNX Runtime/OpenCV/Qt 插件与 VC++ 运行库；不收集未使用的 Qt 大模块；
-- Inno Setup：per-user 安装，中文界面，离线，含 docs/许可证/OCR 模型；
-- CI：Windows runner 上跑全量 pytest、打包、`--self-test`、安装/卸载冒烟测试；
+- 只发布便携 zip：exe + `_internal` + docs/许可证/OCR 模型位于压缩包根目录，解压即用；
+- 更新：`update.py` 先读 `/releases/latest` 重定向得到 tag（API 兜底），比较版本后拼接
+  便携 zip 与 `sha256sums.txt` 的下载地址；下载校验 SHA-256，安全解压到临时目录并校验
+  `EngineerDiff.exe` + `_internal` 结构；退出进程后由 PowerShell 备份、原地替换、失败回滚；
+- CI：Windows runner 上跑全量 pytest、打包、`--self-test`、便携 zip 解压/自检冒烟测试；
 - `--self-test` 不需要显示界面，验证文本/CSV/Excel/OCR/图片匹配/GUI 渲染，并输出 JSON。
 
 ## 6. 设计取舍

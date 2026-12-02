@@ -1,14 +1,15 @@
 # EngineerDiff 使用说明（Windows）
 
-EngineerDiff（**by jzh**）是一个 **Windows 本地、完全离线** 的工程文件差异比较工具，用于快速找出两版
+EngineerDiff（**by jzh**）是一个 **Windows 本地运行** 的工程文件差异比较工具，用于快速找出两版
 定值单/装置配置文件之间的差异。支持：
 
 - **文本**：`.txt`
 - **表格**：`.csv`、`.xls`、`.xlsx`（Excel 按工作表名称配对，可跨 Sheet 比较）
 - **图片/截图**：`.png`、`.jpg`、`.jpeg`、`.bmp`（内置 OCR，自动识别截图中的文字并标出差异）
 
-所有比较都在本机完成：不联网、不上传文件、不依赖 Office 或外部 Python 环境。
-差异分为 **红色（确认差异）** 与 **橙色（无法可靠确认，需人工复核）** 两种。
+所有比较都在本机完成：不上传文件、不依赖 Office 或外部 Python 环境；仅“检查更新”会访问
+GitHub Releases，不发送文件或使用统计。差异分为 **红色（确认差异）** 与
+**橙色（无法可靠确认，需人工复核）** 两种。
 
 ---
 
@@ -17,69 +18,63 @@ EngineerDiff（**by jzh**）是一个 **Windows 本地、完全离线** 的工�
 | 项目 | 要求 |
 |---|---|
 | 操作系统 | Windows 10 / Windows 11，64 位（x64） |
-| 磁盘空间 | 安装后约 400–500 MB（含离线 OCR 模型与 Qt 运行库） |
+| 磁盘空间 | 解压后约 400–500 MB（含离线 OCR 模型与 Qt 运行库） |
 | 内存 | 建议 4 GB 以上；超大 Excel / 高分辨率截图需要更多 |
-| 网络 | **不需要**。程序不包含任何联网功能 |
-| 其他 | 无需管理员权限（默认按当前用户安装）；无需安装 Office、Python、Paddle、VC++ 运行库（已随包附带） |
+| 网络 | 比较过程**不需要**；仅检查更新时访问 GitHub Releases |
+| 其他 | 无需安装、无需管理员权限；无需安装 Office、Python、Paddle、VC++ 运行库（已随包附带） |
 
 ---
 
-## 2. 安装与卸载
+## 2. 下载、运行与更新
 
-### 2.1 安装包安装（推荐）
+桌面版**只提供便携版**，不提供安装程序。
 
-1. 运行 `EngineerDiff-1.2.7-Setup-x64.exe`。
-2. 按向导完成安装。默认 **仅为当前用户安装**，安装目录为：
+### 2.1 下载与校验
 
-   ```text
-   %LOCALAPPDATA%\Programs\EngineerDiff
+1. 从 [GitHub Releases](https://github.com/youyoudezhuzhu/EngineerDiff/releases/latest)
+   下载 `EngineerDiff-1.3.2-portable-win64.zip` 与 `sha256sums.txt`。
+2. 校验 SHA-256（PowerShell）：
+
+   ```powershell
+   Get-FileHash .\EngineerDiff-1.3.2-portable-win64.zip -Algorithm SHA256
    ```
 
-   无需管理员权限；不会写入系统目录、不会安装系统服务。
-3. 安装完成后可在 **开始菜单** 找到 `EngineerDiff`；如需桌面快捷方式，请在安装向导中
-   勾选“创建桌面快捷方式”（默认不勾选）。
-4. 安装程序包含简体中文界面、MIT 许可页、卸载程序，以及随包的使用说明、已知限制和
-   第三方许可证（安装目录下 `docs\`、`LICENSES\`、`THIRD-PARTY-NOTICES.md`）。
+   结果应与 `sha256sums.txt` 中同名文件一致。
 
-> 注意：安装包未做代码签名。Windows SmartScreen 可能提示“未知发布者”，Windows 11
-> **智能应用控制（SAC）会直接阻止未签名应用且没有单应用白名单**；请核对
-> `sha256sums.txt` 中的 SHA-256，并按
-> [代码签名 / 智能应用控制说明](code-signing.md) 处理。Defender 误报见
-> [Windows Defender 误报处理](windows-defender.md)。校验方法（PowerShell）：
->
-> ```powershell
-> Get-FileHash .\EngineerDiff-1.2.7-Setup-x64.exe -Algorithm SHA256
-> ```
+### 2.2 解压运行
 
-**静默安装**（批处理/内网分发，Inno Setup 标准参数）：
+1. 将 zip 解压到任意**可写**目录（例如 `D:\Tools\EngineerDiff`）。程序目录需要可写，
+   以便应用内更新时替换文件。
+2. 直接运行 `EngineerDiff.exe`。**必须保留完整目录结构**：`EngineerDiff.exe` 与
+   `_internal\` 目录不可分开移动/删除，OCR 模型、Qt 插件与 VC++ 运行库都在其中。
+3. 程序目录包含 `docs\`（使用说明、已知限制、截图）、`LICENSES\`、
+   `THIRD-PARTY-NOTICES.md`、`MODEL_LICENSES.md`，可直接阅读。
 
-```bat
-EngineerDiff-1.2.7-Setup-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
-```
+> 注意：便携包未做代码签名。Windows SmartScreen 可能提示“未知发布者”，Windows 11
+> **智能应用控制（SAC）会直接阻止未签名应用且没有单应用白名单**；请先核对 SHA-256，
+> 再按 [代码签名 / 智能应用控制说明](code-signing.md) 处理。Defender 误报见
+> [Windows Defender 误报处理](windows-defender.md)。
 
-需要为所有用户安装时，可由管理员执行 `/ALLUSERS`（此模式会写入
-`%ProgramFiles%\EngineerDiff`，并需要管理员权限）。
+### 2.3 检查更新与在线更新
 
-### 2.2 卸载
+- **自动检查**：打包版启动约 1.5 秒后自动检查一次 GitHub Releases；发现新版本时，
+  顶部标题栏右侧出现“有新版本 vX.Y.Z”按钮。可在“设置 → 更新”关闭自动检查。
+- **手动检查**：“设置 → 更新 → 检查更新”，或“关于 EngineerDiff → 检查更新…”。
+- 更新对话框显示当前版本、最新版本与发布说明入口，可选择“打开发布页”或
+  “下载并安装”。下载完成后会**校验 SHA-256**，确认无误才允许安装。
+- 安装时程序会退出，由 PowerShell 等待进程结束后**原地替换程序目录文件**；
+  替换失败会自动回滚到旧版本并重新启动。设置与 OCR 缓存不受影响。
+- 若程序目录不可写（例如手动放到 `Program Files`），在线更新会失败；请改用可写目录，
+  或从 Release 下载 zip 手动解压覆盖。
 
-任选其一：
+### 2.4 卸载 / 清理
 
-- **设置 → 应用 → 已安装的应用 → EngineerDiff → 卸载**；
-- 开始菜单 → `EngineerDiff` 文件夹 → “卸载 EngineerDiff”；
-- 控制面板 → 程序和功能。
-
-卸载会删除程序文件、快捷方式和注册表项。**用户 OCR 缓存与比较设置默认保留**；
+便携版无需卸载：直接删除解压出的程序目录即可。**用户设置与 OCR 缓存默认保留**，
 如需彻底清理，请手动删除：
 
 ```text
 %LOCALAPPDATA%\EngineerDiff
 ```
-
-### 2.3 便携版（免安装）
-
-将 `EngineerDiff-1.2.7-portable-win64.zip` 解压到任意可写目录后，直接运行
-`EngineerDiff.exe`。**必须保留解压后的完整目录结构**（`EngineerDiff.exe` 与
-`_internal\` 目录不可分开移动/删除，OCR 模型与 Qt 插件都在其中）。
 
 ---
 
@@ -115,7 +110,7 @@ EngineerDiff-1.2.7-Setup-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 |---|---|
 | ![深色主题](screenshots/dark-mode.png) | ![批量 Excel](screenshots/batch-excel.png) |
 
-更多截图见 `docs/screenshots/`（安装后在安装目录 `docs\screenshots\`）。
+更多截图见 `docs/screenshots/`（解压后在程序目录 `docs\screenshots\`）。
 
 ### 3.1 界面主题与导航
 
@@ -247,7 +242,7 @@ EngineerDiff-1.2.7-Setup-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 
 ### 7.3 OCR 说明
 
-- OCR 引擎为 **RapidOCR + ONNX Runtime**，CPU 推理，模型随安装包分发，**完全离线**。
+- OCR 引擎为 **RapidOCR + ONNX Runtime**，CPU 推理，模型随便携包分发，**识别过程完全离线**。
 - 首次对某张图片做 OCR 时会加载模型、耗时较长（通常数秒）；之后相同图片命中本地缓存，
   明显加快。缓存按图片内容 SHA-256 保存，可在“设置 → 图片 OCR 比较 → 清除 OCR 缓存”
   中清理。
@@ -261,8 +256,8 @@ EngineerDiff-1.2.7-Setup-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 
 ## 8. 设置
 
-设置 → 外观可切换主题；设置底部 **“关于 EngineerDiff”** 显示版本、开发者署名 **by jzh** 和
-第三方许可证说明。
+设置 → 外观可切换主题；设置底部 **“关于 EngineerDiff”** 显示版本、开发者署名 **by jzh**、
+第三方许可证说明与“检查更新…”按钮。
 
 ![关于](screenshots/about.png)
 
@@ -283,6 +278,8 @@ EngineerDiff-1.2.7-Setup-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 | 图片 OCR | 清除 OCR 缓存 | 删除本地 OCR 缓存 | — |
 | 通用 | 默认同步切换 Excel 工作表 | 左右工作表联动 | 开 |
 | 通用 | 默认同步滚动 / 同步缩放 | 两侧滚动和图片缩放联动 | 开 |
+| 更新 | 启动时自动检查更新 | 打包版启动后访问 GitHub Releases 检查新版本 | 开 |
+| 更新 | 检查更新 | 立即检查；发现新版本可下载并安装 | — |
 
 设置对话框中的“恢复默认”可一键还原全部默认值。
 
@@ -308,7 +305,7 @@ EngineerDiff-1.2.7-Setup-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 
 ## 10. 命令行参数
 
-EngineerDiff 支持少量命令行参数（主要用于自动化与安装包自检）：
+EngineerDiff 支持少量命令行参数（主要用于自动化与便携包自检）：
 
 | 参数 | 说明 |
 |---|---|
@@ -319,7 +316,7 @@ EngineerDiff 支持少量命令行参数（主要用于自动化与安装包自�
 | `--right <file>` | 启动时载入右侧文件 B |
 
 自检报告格式：`{"ok": true|false, "version": "...", "checks": [...], "error": "..."}`。
-`--self-test` 成功时退出码为 0，失败为非 0；安装包/CI 用它验证打包产物完整
+`--self-test` 成功时退出码为 0，失败为非 0；便携包/CI 用它验证打包产物完整
 （尤其是 OCR 模型是否随包）。
 
 ---
@@ -329,8 +326,10 @@ EngineerDiff 支持少量命令行参数（主要用于自动化与安装包自�
 | 现象 | 处理 |
 |---|---|
 | 启动失败/闪退 | 查看用户主目录下的 `~/.engineerdiff-crash.log`（Windows 为 `C:\Users\<用户名>\.engineerdiff-crash.log`），其中包含错误堆栈 |
-| SmartScreen 提示未知发布者 | 安装包未签名；请用随包 `sha256sums.txt` 校验后选择“仍要运行” |
-| 提示缺少 DLL / 无法启动 | 确认是从安装包安装或完整解压便携版；`EngineerDiff.exe` 必须与 `_internal\` 目录保持相对位置。安装包已自带 VC++ 运行库（msvcp140/vcruntime140 等），若被安全软件隔离请恢复文件或重新安装 |
+| SmartScreen 提示未知发布者 | 便携包未签名；请用随包 `sha256sums.txt` 校验后选择“仍要运行” |
+| 提示缺少 DLL / 无法启动 | 确认已完整解压便携包；`EngineerDiff.exe` 必须与 `_internal\` 目录保持相对位置。包内已自带 VC++ 运行库（msvcp140/vcruntime140 等），若被安全软件隔离请恢复文件或重新解压 |
+| 检查更新失败 | 确认能访问 `github.com`；代理/内网环境可在“设置 → 更新”关闭自动检查，改为手动下载 zip 覆盖 |
+| 在线更新提示目录不可写 | 将程序移动到可写目录（如 `D:\Tools\EngineerDiff`）后再试，或手动解压新 zip 覆盖 |
 | 打开 Excel 很慢或提示截断 | 超大工作表会被限制行/列读取并给出提示；可先拆分工作簿 |
 | XLS 公式没有按公式比较 | xls 不保存公式表达式，只能按缓存值比较（程序会提示），这是格式限制 |
 | 文本乱码 | 程序会自动识别编码；如仍乱码，请用记事本/VSCode 将文件另存为 UTF-8 |
@@ -338,8 +337,8 @@ EngineerDiff 支持少量命令行参数（主要用于自动化与安装包自�
 | OCR 识别错误较多 | 使用“OCR 校对…”修正文字或手动配对；截图尽量清晰、避免过度压缩/缩放 |
 | 图片差异框偏移 | 左右截图版面差异过大（如完全不同的窗口布局）时匹配可能不可靠，此时会以橙色提示人工复核 |
 | 比较结果与预期不同 | 检查“设置”中的忽略项、公式策略、数值容差、智能行对齐是否开启 |
-| 卸载后设置仍在 | 设置与 OCR 缓存在 `%LOCALAPPDATA%\EngineerDiff`，默认保留；可手动删除 |
-| 杀毒软件 / Defender 误报 | 程序为未签名的 PyInstaller/Inno 产物，可能被启发式误报；先校验 SHA-256，按 [Windows Defender 误报处理](windows-defender.md) 向 Microsoft 提交或添加最小范围排除；根治需代码签名证书 |
+| 删除程序后设置仍在 | 设置与 OCR 缓存在 `%LOCALAPPDATA%\EngineerDiff`，默认保留；可手动删除 |
+| 杀毒软件 / Defender 误报 | 程序为未签名的 PyInstaller 产物，可能被启发式误报；先校验 SHA-256，按 [Windows Defender 误报处理](windows-defender.md) 向 Microsoft 提交或添加最小范围排除；根治需代码签名证书 |
 | 拖入文件没有反应 | 本版本起拖入即自动比较；若正在 OCR/比较，会先取消当前任务再应用新文件；仍无反应时确认扩展名受支持 |
 
 ---
@@ -348,8 +347,8 @@ EngineerDiff 支持少量命令行参数（主要用于自动化与安装包自�
 
 | 内容 | 位置 |
 |---|---|
-| 程序文件 | `%LOCALAPPDATA%\Programs\EngineerDiff`（默认 per-user 安装） |
-| 使用说明/已知限制/第三方许可证/Defender 说明 | 安装目录 `docs\`、`LICENSES\`、`THIRD-PARTY-NOTICES.md`、`MODEL_LICENSES.md` |
+| 程序文件 | 便携版解压目录（如 `D:\Tools\EngineerDiff`） |
+| 使用说明/已知限制/第三方许可证/Defender 说明 | 程序目录 `docs\`、`LICENSES\`、`THIRD-PARTY-NOTICES.md`、`MODEL_LICENSES.md` |
 | 比较设置 | 注册表 `HKCU\Software\EngineerDiff\EngineerDiff` |
 | OCR 缓存 | `%LOCALAPPDATA%\EngineerDiff`（由程序自动创建，可清除） |
 | 崩溃日志 | `%USERPROFILE%\.engineerdiff-crash.log` |
@@ -359,6 +358,6 @@ EngineerDiff 支持少量命令行参数（主要用于自动化与安装包自�
 
 ## 13. 许可证
 
-EngineerDiff 本体以 **MIT** 许可证发布（见安装目录 `LICENSE`）。随包第三方组件
+EngineerDiff 本体以 **MIT** 许可证发布（见程序目录 `LICENSE`）。随包第三方组件
 （PySide6/Qt、RapidOCR、ONNX Runtime、OpenCV、Pillow、numpy、openpyxl、xlrd 等）的
 许可证与合规说明见 `THIRD-PARTY-NOTICES.md`、`MODEL_LICENSES.md` 与 `docs/third-party-licenses.md`。

@@ -31,7 +31,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--self-test",
         action="store_true",
-        help="运行内置自检（不需要显示界面），用于安装包验证",
+        help="运行内置自检（不需要显示界面），用于便携包验证",
     )
     parser.add_argument(
         "--self-test-report",

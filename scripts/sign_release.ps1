@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     为 EngineerDiff 发布产物做 Authenticode 签名（需要代码签名证书）。
 .DESCRIPTION
@@ -37,14 +37,13 @@ if (-not $signtool -or -not (Test-Path -LiteralPath $signtool)) {
     throw '未找到 signtool.exe，请安装 Windows SDK。'
 }
 
+# 只签 dist 中的 exe：便携 zip 应在签名完成后重新打包，确保包内 exe 带签名。
 $files = @(
-    (Join-Path $root 'dist\EngineerDiff\EngineerDiff.exe'),
-    (Get-ChildItem -Path (Join-Path $root 'release') -Filter 'EngineerDiff-*-Setup-x64.exe' -File -ErrorAction SilentlyContinue |
-        Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName)
+    (Join-Path $root 'dist\EngineerDiff\EngineerDiff.exe')
 ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
 
 if ($files.Count -eq 0) {
-    throw '未找到可签名的 exe/安装包，请先运行 scripts\build_windows.ps1。'
+    throw '未找到可签名的 exe，请先运行 scripts\build_windows.ps1。'
 }
 
 foreach ($file in $files) {

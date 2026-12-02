@@ -2,7 +2,7 @@
 
 > 面向后续接手人：读完本文件应能独立运行、测试、构建、发布本项目，并理解关键设计约定与历史踩坑。
 >
-> 最后更新：2026-12-02 · 当前版本：**桌面 1.2.7 / 网页 1.3.1（网页版独立迭代）**
+> 最后更新：2026-12-02 · 当前开发版本：**桌面 / 网页统一 1.3.2**（最新已发布 Release 仍为 v1.2.7）
 
 ---
 
@@ -39,9 +39,12 @@ EngineerDiff 是一个**纯本地、不上传文件**的工程文件差异比较
 
 ## 3. 当前状态（接手时点）
 
-- 工作区干净，`master` 已推送到 origin，HEAD = `c6052c6`（手机端布局修复 1.3.1）。
-- 最新桌面 Release：`v1.2.7`（安装包 + 便携包 + SHA-256 + 自检报告，见 Releases）。
-- 网页版线上已部署 1.3.1，8 项引擎一致性测试通过，桌面 Windows CI 全绿。
+- 接手时工作区干净，`master` HEAD = `c6052c6`（手机端布局修复 1.3.1）；本次 1.3.2 改动
+  仍在工作区，**尚未提交、未打 tag**。
+- 最新已发布 Release：`v1.2.7`。仓库当前开发版本为 1.3.2，发布流程已改为**只产便携版**，
+  尚未发布。
+- 桌面版已加入检查更新 / 下载 / 校验 SHA-256 / 原地替换的在线更新链路，并新增更新测试。
+- 网页版线上已部署 1.3.1；仓库 `WEB_VERSION` 已统一为 1.3.2，待随本次改动部署。
 - 已知未完成项见第 10 节。
 
 ---
@@ -53,7 +56,7 @@ engineerdiff/
 ├── README.md                 # 项目主页（含网页版入口）
 ├── HANDOVER.md               # 本文件
 ├── LICENSE                   # MIT
-├── pyproject.toml            # 桌面版元数据/依赖/入口，version=1.2.7
+├── pyproject.toml            # 桌面版元数据/依赖/入口，version=1.3.2
 ├── requirements*.txt         # 锁定依赖（PySide6 6.8.1 / Pillow 11.1.0 / OCR 等）
 ├── src/engineerdiff/
 │   ├── version.py            # 版本号与标题（唯一真源）
@@ -69,14 +72,14 @@ engineerdiff/
 │   ├── ui/                   # main_window / grid_view / text_view / batch_dialog 等
 │   └── resources/            # 图标 png/ico
 ├── web/                      # 网页版（见第 6 节）
-├── tests/                    # 桌面 pytest（114 项，含 OCR/GUI）
+├── tests/                    # 桌面 pytest（含 OCR/GUI/更新逻辑）
 ├── docs/                     # 用户手册/架构/限制/UI 契约/OCR 性能/网页版说明
 ├── scripts/                  # 构建、图标、许可、OCR 基准、自检
-├── packaging/                # PyInstaller spec / Inno Setup / 版本资源
+├── packaging/                # PyInstaller spec / 版本资源 / 内置许可证
 ├── samples/                  # 文本/CSV/Excel/图片 示例文件
 ├── release/                  # 构建产物（.gitignore 忽略，不入库）
 └── .github/workflows/
-    ├── build-windows.yml     # Windows x64 构建 + 安装冒烟 + Release
+    ├── build-windows.yml     # Windows x64 便携包构建 + 解压冒烟 + Release
     └── pages.yml             # 网页测试 + Pages 部署
 ```
 
@@ -116,17 +119,27 @@ CLI 参数见 `src/engineerdiff/app.py`：`--version`、`--self-test`、`--self-
 powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1
 ```
 
-产物在 `release/`：`EngineerDiff-<version>-Setup-x64.exe`（Inno Setup，per-user 安装）与 `EngineerDiff-<version>-portable-win64.zip`，并生成 `sha256sums.txt`、自检报告、`verify-bundle.json`。
+产物在 `release/`：`EngineerDiff-<version>-portable-win64.zip`，并生成 `sha256sums.txt`、自检报告、`verify-bundle.json`。桌面版**不再构建安装包**。
 
-**发布流程**：打 tag `v<version>`（必须与 `version.py` / `pyproject.toml` / `packaging/*` 完全一致）推送后 CI 自动发 Release。注意：普通 push 触发的 tag 流水线若与手动 tag 流水线重复，需取消其中一个，避免重复 Release。
+**发布流程**：打 tag `v<version>`（必须与 `version.py` / `pyproject.toml` / `version_info.txt` / `web/js/app.js` 完全一致）推送后 CI 自动发 Release。注意：普通 push 触发的 tag 流水线若与手动 tag 流水线重复，需取消其中一个，避免重复 Release。
 
 ### 5.4 版本同步清单（改版本号时逐项更新）
 
 1. `src/engineerdiff/version.py` → `__version__`
 2. `pyproject.toml` → `[project].version`
 3. `packaging/version_info.txt` → `filevers` / `prodvers` / `StringStruct` 版本串
-4. `packaging/engineerdiff.iss` → `APP_VERSION` 及注释里的示例文件名
-5. `README.md` 里的下载文件名
+4. `web/js/app.js` → `WEB_VERSION`（`scripts/check_spec.py` 会校验一致）
+5. `README.md` / `docs/user-guide.md` 里的下载文件名
+6. 改动 `web/` 资源后提升 `web/sw.js` 的 `CACHE`
+
+### 5.5 检查更新与在线更新
+
+- 核心：`src/engineerdiff/update.py`；UI：`ui/update_dialog.py`，入口在设置对话框、关于对话框和标题栏更新提示。
+- 版本检查：优先读取 `https://github.com/<repo>/releases/latest` 的 302 `Location` 得到 tag（不占 API 限额），失败再走 GitHub API。
+- 资产约定：`EngineerDiff-<version>-portable-win64.zip` + `sha256sums.txt`。
+- 安全：下载后校验 SHA-256；`safe_extract` 拒绝路径穿越、符号链接与超限文件；解压后必须存在 `EngineerDiff.exe` 与 `_internal`。
+- 安装：仅打包版（`sys.frozen`）可用；启动 PowerShell 等待当前 PID 退出 → 备份 exe 与 `_internal` → 复制 → 失败回滚 → 重启；便携包为扁平结构，可原地替换。
+- 设置项：`general/auto_check_updates`，默认开；启动后 1.5 秒检查一次（仅打包版）。
 
 ---
 
@@ -161,12 +174,20 @@ node --test web/tests/*.test.mjs               # 需要 Node 20+ 与 python3
 ### 6.4 部署
 
 - `.github/workflows/pages.yml`：push 到 `master`/`main` 且改动 `web/**` 时，先跑 8 项一致性测试，再把 `web/` 发布到 Pages。
-- 手动改了前端资源后，**必须同步提升 `web/sw.js` 的 `CACHE` 版本号**（当前 `engineerdiff-web-v2`），否则用户命中旧缓存。
+- 手动改了前端资源后，**必须同步提升 `web/sw.js` 的 `CACHE` 版本号**（当前 `engineerdiff-web-v4`），否则用户命中旧缓存。
 - Pages URL：<https://youyoudezhuzhu.github.io/EngineerDiff/>（若 404，用 GitHub API `POST /repos/{owner}/{repo}/pages` 以 `build_type: workflow` 启用）。
 
 ### 6.5 手机适配要点（1.3.1 修复）
 
 手机端不能固定视口：`body` 必须允许纵向滚动，结果区给固定高度（`68dvh`），工具栏单行横向滚动，顶栏/状态栏 sticky。历史 bug：早期 `body{height:100dvh;overflow:hidden}` 导致 20:9/21:9 上结果表格只剩 246px 且无法下拉。改动这块 CSS 后务必用 360×800 与 400×933 视口实测滚动到底。
+
+### 6.6 1.3.2 网页版 UI 修复
+
+- 交换按钮改为位于 A/B 两卡之间的居中胶囊（带“交换左右”文字），不再悬浮在卡片角落；
+- 禁用主按钮改为灰底深字，不再出现浅蓝底白字难读；
+- 批量页标题操作区允许换行，按钮高度提升到 36px；触屏逐项移除按钮常显；
+- 批量页空列表收缩为内容高度，避免手机上空占大半屏；
+- 状态栏版本号更新为 `网页版 1.3.2`；`sw.js` 缓存升到 `engineerdiff-web-v4`。
 
 ---
 
@@ -174,10 +195,10 @@ node --test web/tests/*.test.mjs               # 需要 Node 20+ 与 python3
 
 | 工作流 | 触发 | 关键步骤 |
 |---|---|---|
-| `build-windows.yml` | push/PR/tag v*/手动 | 依赖断言 → check_spec → pytest(114) → PyInstaller onedir → bundle 自检 → Inno 安装包 → **安装/自检/卸载冒烟** → artifact → (tag 时) Release |
+| `build-windows.yml` | push/PR/tag v*/手动 | 依赖断言 → check_spec → pytest(123) → PyInstaller onedir → bundle 自检 → **便携 zip 解压/自检冒烟** → artifact → (tag 时) Release |
 | `pages.yml` | push master/main（改 web） | node 一致性测试 → Pages 部署 |
 
-- Windows runner 固定 `windows-2022`（自带 Inno Setup 6；若缺失脚本会从官方下载 6.7.4）。
+- Windows runner 固定 `windows-2022`；不再依赖 Inno Setup。
 - OCR 模型必须随包内置（3 个 ONNX），禁止运行时联网下载；`scripts/check_deps.py` 强制单一 OpenCV 发行包（只装 `opencv-python==4.10.0.84`，不要装 headless）。
 - 自检报告必须来自打包产物（`frozen=true`）且检查项 ≥5。
 
@@ -196,6 +217,9 @@ node --test web/tests/*.test.mjs               # 需要 Node 20+ 与 python3
 9. **图标生成**：`scripts/make_icons.py` 从 `assets/engineerdiff-icon-source.png` 方块居中裁剪 + 20% 圆角，ICO 用 `base.save(format="ICO", sizes=...)`（不要用 `append_images`，否则只有 16×16）。
 10. **批量 baseline 拖拽**：用应用级事件过滤器 + `_inside_zone` 判定，BaselineCombo 隐藏。
 11. **SheetJS 无缓存公式**：SheetJS 会丢弃“有公式但 `<v/>` 为空”的单元格，`web/js/workbook.js` 的 `recoverFormulaOnlyCells()` 从 `bookFiles` 原始 XML（含 `s:` 命名空间）补救，否则公式模式下漏报。
+12. **在线更新只针对便携包**：zip 根目录必须保持 `EngineerDiff.exe` + `_internal` 扁平结构；若改为套一层目录或换 onefile，替换逻辑需同步修改。自更新仅允许 `sys.frozen` 的 Windows 打包版，源码运行会拒绝。
+13. **GitHub Release 资产命名**：更新器按 `EngineerDiff-<version>-portable-win64.zip` 与 `sha256sums.txt` 拼接 URL；改名会导致“发现新版本但下载 404”。
+14. **更新替换期间文件锁**：Windows 下 exe/`_internal` 被进程占用时无法覆盖；必须先退出应用，PowerShell 脚本会等待 PID 消失再复制。
 
 ---
 
@@ -230,10 +254,11 @@ curl -sS -H "Authorization: Bearer $TOK" \
 
 - [ ] **网页版 OCR / 图片**：按用户决定暂不做；若未来要做，需评估 WASM 性能与 COOP/COEP（GitHub Pages 无法设置，需改托管方案）。
 - [ ] **网页版大文件**：建议单文件 ≤50 MB / 5 万行；超大 Excel 会截断并提示（与桌面版上限一致）。
-- [ ] **代码签名**：桌面安装包未做 EV 签名，`docs/code-signing.md` / `docs/windows-defender.md` 记录了 SmartScreen/Defender 处理办法。
+- [ ] **发布 1.3.2**：当前只改了工作区版本号，尚未提交/tag；发布前需在 Windows CI 完成便携包构建与解压冒烟。
+- [ ] **代码签名**：便携 exe 未做 EV 签名，`docs/code-signing.md` / `docs/windows-defender.md` 记录了 SmartScreen/Defender 处理办法。
 - [ ] **Release Notes**：历史 v1.2.0–v1.2.3 的 “by jzh” 已移除；新建 Release 时沿用无 “by jzh” 的文案风格。
-- [ ] **网页缓存**：每次改 `web/` 资源记得提升 `sw.js` 的 `CACHE` 版本。
-- [ ] **版本同步**：桌面版本仍是 1.2.7；网页版本号在 `web/js/app.js` 的 `WEB_VERSION`（1.0.0）与站点无强关联，按需统一。
+- [ ] **网页缓存**：每次改 `web/` 资源记得提升 `sw.js` 的 `CACHE` 版本（本次已升至 v4）。
+- [x] **版本同步**：桌面与网页统一为 1.3.2，`scripts/check_spec.py` 会校验不一致。
 
 ---
 

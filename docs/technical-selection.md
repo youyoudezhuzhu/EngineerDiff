@@ -1,7 +1,9 @@
 # EngineerDiff 技术选型报告
 
 > 决策日期：2026-10-30　调查人：research-scout　详细证据：[research-notes.md](research-notes.md)
-> 结论：保持 **Python 3.11 + PySide6 + 自研统一 DiffModel/渲染** 主线；OCR 采用 **RapidOCR + ONNX Runtime（模型随包、完全离线，已实测）**；Excel 用 **openpyxl（XLSX）/ xlrd（XLS）**；OpenCV 只做图片对齐/匹配辅助；**PyInstaller（onedir）+ Inno Setup** 打包。不 fork WinMerge/hotdiff/open-diff 作为主体。
+> 2026-12-02 更新：产品决定**只发布 Windows x64 便携版**，不再使用 Inno Setup 安装程序；
+> 应用内更新通过 GitHub Releases 下载便携 zip 并校验 SHA-256 后原地替换。
+> 结论：保持 **Python 3.11 + PySide6 + 自研统一 DiffModel/渲染** 主线；OCR 采用 **RapidOCR + ONNX Runtime（模型随包、完全离线，已实测）**；Excel 用 **openpyxl（XLSX）/ xlrd（XLS）**；OpenCV 只做图片对齐/匹配辅助；**PyInstaller（onedir）便携 zip** 分发。不 fork WinMerge/hotdiff/open-diff 作为主体。
 
 ## 1. 最终技术栈
 
@@ -17,14 +19,14 @@
 | 其他 | Pillow、numpy（<2.3）、charset-normalizer | HPND/BSD/ MIT | 已在项目依赖中 |
 | 差异模型/渲染 | **自研**：统一 `DiffModel`（文本/表格/图片共用 DiffItem/DiffLocation）+ 自绘虚拟化 GridView/ImageView | 本项目 MIT | 现有开源方案没有一个同时满足"严格坐标单元格比较+字符级 span+合并单元格+公式策略+OCR 文本回贴原图"；open-diff/xlsxDiff 最接近但架构/许可证不匹配（§3） |
 | 打包 | **PyInstaller == 6.22.x，onedir**（非 onefile） | GPLv2+ with exception | exception 允许构建/分发非自由程序；onedir 便于 LGPL Qt 库可替换、模型路径稳定 |
-| 安装包 | **Inno Setup 6**（LZMA） | Inno Setup 自定义许可 | 允许商业分发；随包附许可即可；适合 Windows 单文件安装器 |
-| 字体 | 安装包如需内置中文 UI 字体，使用 **Noto Sans SC（OFL-1.1）** | SIL OFL-1.1 | 字体 name 表已确认 OFL-1.1；随包附 OFL 全文 |
+| 分发形式 | **便携 zip（onedir）** + 应用内更新 | 本项目 MIT | 解压即用、无需管理员；便于 Qt 库可替换与应用内原地更新；不引入安装器依赖 |
+| 字体 | 便携包如需内置中文 UI 字体，使用 **Noto Sans SC（OFL-1.1）** | SIL OFL-1.1 | 字体 name 表已确认 OFL-1.1；随包附 OFL 全文 |
 
 **与任务给定的栈一致，未发现更优替代**：RapidOCR+ORT 是唯一"模型随 wheel、完全离线、纯 Python、可嵌入 PySide6、Apache-2.0"的组合；PaddleOCR 运行时过重（paddlepaddle Windows wheel 104.8MB 且模型由 paddlex 运行时下载），Tesseract 需外部分发二进制与语言包且中文截图精度/速度不占优。唯一值得变更的是 **OCR 包版本与 OpenCV 包消歧**（§5）。
 
 ## 2. 复用方案表
 
-| 组件 | 许可证 | 复用方式 | 是否随安装包分发 | 说明 |
+| 组件 | 许可证 | 复用方式 | 是否随便携包分发 | 说明 |
 |---|---|---|---|---|
 | PySide6 / Qt | LGPL-3.0-only | 直接依赖（动态链接） | 是（Qt DLL/插件） | 附 LGPL 全文 + Qt 源码获取说明；onedir 保持 DLL 可替换；不修改 Qt 源码 |
 | RapidOCR（rapidocr-onnxruntime 1.4.4 或 rapidocr 3.10.0） | Apache-2.0 | 直接依赖（Python 包） | 是（代码+模型） | 附 `LICENSE`；**额外附模型授权/署名**（`MODEL_LICENSES.md`；旧包无该文件，需自建 NOTICE，注明 PaddleOCR/Baidu 模型 Apache-2.0） |
@@ -35,7 +37,6 @@
 | Pillow / numpy / charset-normalizer | HPND/BSD/MIT | 直接依赖 | 是 | 附许可 |
 | difflib | PSF-2.0（标准库） | 直接使用 | 是（随 Python） | 附 Python 许可 |
 | diff-match-patch（可选） | Apache-2.0 | 可选依赖 | 若引入则分发 | 上游 google 仓库已归档，PyPI 端口仍维护；附许可 |
-| Inno Setup | 自定义许可（允许商业分发） | 构建工具 | 安装器本身由它生成 | 安装包内附 Inno Setup 许可 |
 | PyInstaller | GPLv2+ with exception | 构建工具 | 产物含 bootloader | 附 PyInstaller 许可 |
 | Noto Sans SC（若随包） | SIL OFL-1.1 | 资源 | 是 | 附 OFL 全文，不单独售卖字体 |
 | **WinMerge** | GPL-2.0 | **仅参考交互/口径，不链接、不复制代码** | 否 | GPL 禁止并入专有程序；C++/MFC/Windows-only；无 Excel |
@@ -48,7 +49,7 @@
 | Tesseract / NPOI | Apache-2.0 | **不采用** | 否 | Tesseract 需外部分发二进制+语言包；NPOI 为 .NET |
 
 **为什么不 fork WinMerge / hotdiff / open-diff 作为主体（依据）**：
-- WinMerge：GPL-2.0（`LICENSE.md`/`Src/COPYING` 原文；GPL 正文明确禁止并入专有程序），C++/MFC/Windows-only，比较内核没有可链接库（`WinIMergeLib` 仅图片窗口且 GPLv2+），无 Excel 支持。fork 后必须整体 GPL 开源，且无法满足"Python + MIT 安装包"约束。
+- WinMerge：GPL-2.0（`LICENSE.md`/`Src/COPYING` 原文；GPL 正文明确禁止并入专有程序），C++/MFC/Windows-only，比较内核没有可链接库（`WinIMergeLib` 仅图片窗口且 GPLv2+），无 Excel 支持。fork 后必须整体 GPL 开源，且无法满足"Python + MIT 便携工具"约束。
 - hotdiff：MIT 但 Go 1.23 + Wails + React/Monaco，无 Excel/OCR，只有 ~56 个提交且 2026-06 后无更新；复用等于换技术栈重写。
 - open-diff：Apache-2.0 较友好，但 Rust（31 个成员 crate + 根应用）+ Tauri 2 + Vue；无 OCR；Table Compare 自评 PARTIAL。可作为算法/交互参考，不是 Python 组件。
 
@@ -61,8 +62,8 @@
 5. **openpyxl（MIT）/ xlrd（BSD-3）/ ONNX Runtime（MIT）/ Pillow / numpy**：在 `THIRD-PARTY-NOTICES` 中逐项附版权与许可全文。
 6. **OpenCV（Apache-2.0）**：附 `cv2/LICENSE.txt`、`cv2/LICENSE-3RD-PARTY.txt`；其中 FFmpeg 以 LGPL-2.1 随 wheel 分发，需附 LGPL 文本与源码获取说明（打包时保留 wheel 内原始 license 文件）。
 7. **字体/模型**：Noto Sans SC 若随包 → 附 SIL OFL-1.1；OCR 模型 → 附模型 NOTICE（Apache-2.0 + 上游 PaddleOCR 署名）；第三方图标/翻译若引入需单独核对。
-8. **构建工具**：PyInstaller（GPLv2+exception）与 Inno Setup（自定义许可）在安装包"关于/许可"页附许可文本；Inno Setup 许可允许商业分发，但需保留其版权声明与出处。
-9. **主许可证**：项目保持 MIT；安装包根目录提供 `LICENSE`、`THIRD-PARTY-NOTICES.md`、`licenses/` 目录；CI 增加"NOTICE/许可文件完整性"检查。
+8. **构建工具**：PyInstaller（GPLv2+exception）的许可证文本随包提供。
+9. **主许可证**：项目保持 MIT；便携包根目录提供 `LICENSE`、`THIRD-PARTY-NOTICES.md`、`LICENSES/` 目录；CI 增加"NOTICE/许可文件完整性"检查。
 
 ## 4. 未覆盖功能与风险
 
@@ -74,7 +75,7 @@
 | **PyInstaller 模型路径** | 打包后模型找不到，运行期触发联网下载或失败 | onedir；`--collect-data rapidocr(_onnxruntime)`；启动时校验模型文件存在并给出中文错误；禁止联网回退；Windows CI 做冒烟测试（本机仅验证 Linux onedir） |
 | **OCR 冷启动 15–21s（v3.10）/ 4.6–6.6s（v1.4.4）** | 首次图片比较卡顿 | 后台线程预热 OCR 单例；进度条/取消；首屏不阻塞 |
 | **OpenCV 双包冲突（当前实际环境）** | `cv2` 实际为 5.0.0，与 pyproject 的 4.10.0.84 不一致，ABI/行为不可预测 | 立即修正 pyproject（见 §5），打包前 `pip check` + 断言 `cv2.__version__`；CI 校验只有一个 opencv 发行包 |
-| **安装包体积** | 纯 OCR 测试 onedir 已 310–319MB（未含 Qt），完整包更大 | 只装 PySide6-Essentials（避免 Addons）；排除 QtWebEngine/3D/翻译/无用插件；Inno Setup LZMA；目标安装包 <250MB 并实测 |
+| **便携包体积** | 纯 OCR 测试 onedir 已 310–319MB（未含 Qt），完整包更大 | 只装 PySide6-Essentials（避免 Addons）；排除 QtWebEngine/3D/翻译/无用插件；zip 最高压缩；目标 <250MB 并实测 |
 | **PyInstaller + LGPL** | onefile 会隐藏 Qt DLL，不利于"可替换库"合规 | 选择 onedir；文档说明如何替换 Qt DLL |
 | **Excel 渲染保真度** | 自绘 GridView 无法 100% 还原 Excel（主题、条件格式、公式栏） | 契约已限定"基本样式还原、不比较样式"；明确已知限制，重要视图提供单元格详情 |
 | **大文件/大表性能** | 十万行表格、超大截图 OCR | GridView 虚拟化；OCR 分块/缩放；后台线程 + 取消；性能预算测试 |
@@ -89,7 +90,7 @@
 
 - commit/发布/许可证原文：见 [research-notes.md §1](research-notes.md)，含各仓库 HEAD hash（WinMerge `c94ac0e8`、open-diff `f42cd1ae`、hotdiff `8ab4d5ea`、xlsx-compare `3a21ddb9`、xlsxDiff `8927e8c4`、RapidOCR `80b427d6`、PaddleOCR `dab3fe35`）与 Release 日期。
 - RapidOCR 模型随 wheel 分发、断网 OCR、PyInstaller 打包实证：见 [research-notes.md §1.7、§3.2、§3.3](research-notes.md)。
-- Python 依赖许可证与 PyInstaller/Inno Setup 条款：见 [research-notes.md §2.3](research-notes.md)。
+- Python 依赖许可证与 PyInstaller 条款：见 [research-notes.md §2.3](research-notes.md)（Inno Setup 部分为历史调研，已不再使用）。
 - 能力矩阵与复用决策：见 [research-notes.md §4、§5](research-notes.md)。
-- 外部一手来源：[Qt LGPL 义务](https://www.qt.io/licensing/open-source-lgpl-obligations)、[Inno Setup License](https://jrsoftware.org/files/is/license.txt)、[PyPI sheet-diff](https://pypi.org/project/sheet-diff/)、[RapidOCR Releases](https://github.com/RapidAI/RapidOCR/releases)、[WinMerge Releases](https://github.com/WinMerge/winmerge/releases)、[open-diff Releases](https://github.com/kygo8/open-diff/releases)、[PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR)。
+- 外部一手来源：[Qt LGPL 义务](https://www.qt.io/licensing/open-source-lgpl-obligations)、[PyPI sheet-diff](https://pypi.org/project/sheet-diff/)、[RapidOCR Releases](https://github.com/RapidAI/RapidOCR/releases)、[WinMerge Releases](https://github.com/WinMerge/winmerge/releases)、[open-diff Releases](https://github.com/kygo8/open-diff/releases)、[PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR)。
 - 注意：WinMerge/open-diff/hotdiff 未构建运行；RapidOCR 仅在合成英文图验证，中文工程截图效果需 ocr-dev 用真实样本回归；Windows 打包链路需在 Windows CI 上复验。

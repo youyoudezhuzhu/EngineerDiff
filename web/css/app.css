@@ -255,15 +255,22 @@ button {
   padding: 8px 18px;
 }
 
-.btn.primary:hover {
+.btn.primary:hover:not(:disabled) {
   background: var(--accent-fill-hover);
   border-color: var(--accent-fill-hover);
 }
 
-.btn.primary:disabled,
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
+}
+
+/* 主按钮禁用时保持实底与清晰文字，避免浅蓝底白字不可读 */
+.btn.primary:disabled {
+  opacity: 1;
+  background: var(--surface-3);
+  border-color: var(--divider);
+  color: var(--text-tertiary);
 }
 
 .btn.ghost {
@@ -412,6 +419,10 @@ button {
 
 .swap {
   align-self: center;
+}
+
+.swap-label {
+  display: none;
 }
 
 .mobile-switch {
@@ -1318,7 +1329,7 @@ mark.chg {
 }
 
 .status-version {
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
@@ -1490,11 +1501,12 @@ mark.chg {
   }
 
   .filebar {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr;
     grid-template-areas:
-      "left swap"
-      "right right"
-      "compare compare";
+      "left"
+      "swap"
+      "right"
+      "compare";
     gap: 6px;
   }
 
@@ -1502,9 +1514,30 @@ mark.chg {
     grid-area: left;
   }
 
+  /* 交换按钮放在 A/B 两卡之间，带文字标签，避免悬浮在卡片角落 */
   #btn-swap {
     grid-area: swap;
-    align-self: stretch;
+    justify-self: center;
+    align-self: center;
+    display: inline-flex;
+    width: auto;
+    min-height: 32px;
+    padding: 0 16px;
+    gap: 6px;
+    border: 1px solid var(--divider);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-secondary);
+    font-size: 12.5px;
+  }
+
+  #btn-swap:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+
+  .swap-label {
+    display: inline;
   }
 
   #slot-right {
@@ -1606,18 +1639,16 @@ mark.chg {
   }
 
   .import-head {
-    gap: 4px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .import-head::-webkit-scrollbar {
-    display: none;
+    gap: 6px;
+    flex-wrap: wrap;
+    overflow: visible;
+    padding: 6px 8px;
+    min-height: 40px;
   }
 
   .import-head .btn {
-    padding: 4px 6px;
+    min-height: 36px;
+    padding: 7px 12px;
     font-size: 12px;
     flex: 0 0 auto;
   }
@@ -1631,7 +1662,29 @@ mark.chg {
   }
 
   .import-title {
+    flex: 1 1 auto;
+  }
+
+  .import-box.is-empty {
     flex: 0 0 auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .import-box.is-empty .import-list {
+    flex: 0 0 auto;
+  }
+
+  .import-box.is-empty .import-empty {
+    padding: 8px 12px 10px;
+  }
+
+  /* 触屏没有 hover：逐项移除按钮必须常显且可点 */
+  .import-item-remove {
+    visibility: visible;
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
   }
 
   .batch-hint {

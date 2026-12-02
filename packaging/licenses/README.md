@@ -15,8 +15,6 @@
 | `BSD-3-Clause.txt` | BSD-3-Clause | numpy、xlrd、shapely、protobuf | <https://spdx.org/licenses/BSD-3-Clause.html> |
 | `MPL-2.0.txt` | MPL-2.0 | tqdm（若 wheel 未带原文） | <https://spdx.org/licenses/MPL-2.0.html> |
 | `PSF-2.0.txt` | PSF-2.0 | Python 3.11 运行时 | <https://raw.githubusercontent.com/python/cpython/3.11/LICENSE> |
-| `Inno-Setup-LICENSE.txt` | Inno Setup License | Inno Setup 安装器 | <https://jrsoftware.org/files/is/license.txt> |
-| `ChineseSimplified-Translation-MIT.txt` | MIT | Inno Setup 简体中文语言文件 | <https://github.com/kira-96/Inno-Setup-Chinese-Simplified-Translation/blob/master/LICENSE> |
 
 PyInstaller 的许可证原文不在此目录：构建时从已安装的 `pyinstaller` 发行包
 （`COPYING.txt`）复制到产物 `LICENSES/PyInstaller/`。

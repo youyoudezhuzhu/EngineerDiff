@@ -116,7 +116,7 @@ def check_binaries(c: Checker, dist: Path) -> None:
         platform = first_glob(dist, "**/plugins/platforms/qwindows.dll")
         c.check("Qt 平台插件 qwindows.dll", platform is not None, str(platform) if platform else "缺失")
 
-        # 干净 Windows 可能没有 VC++ 运行库；安装包必须自带 ONNX Runtime/OpenCV 所需 DLL
+        # 干净 Windows 可能没有 VC++ 运行库；便携包必须自带 ONNX Runtime/OpenCV 所需 DLL
         vc_required = ("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll")
         vc_present = [name for name in vc_required if name in names]
         c.check(

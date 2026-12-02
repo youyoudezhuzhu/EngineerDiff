@@ -15,7 +15,7 @@ import { BatchView } from './batchview.js';
 
 setTextComparator(diffTextFiles);
 
-const WEB_VERSION = '1.0.0';
+const WEB_VERSION = '1.3.2';
 const SETTINGS_KEY = 'engineerdiff.web.settings';
 const THEME_KEY = 'engineerdiff.web.theme';
 

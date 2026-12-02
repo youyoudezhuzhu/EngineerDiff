@@ -32,15 +32,12 @@ SmartScreen 的“仍要运行”提示。SAC 的规则是：
 两版**都没有代码签名**；1.0.2 只是新增批量比较模块导致文件哈希变化。SAC 对新哈希
 尚无云端信誉，或系统在两次运行之间启用了 SAC，都会造成“上一版能运行、新版被拦”的
 现象。这不是 1.0.2 功能代码引入的安全风险，也无法通过改 PyInstaller 参数、改名或
-换便携/安装版绕过。
+换解压目录绕过。
 
 ## 3. 正式解决：代码签名
 
-需要对以下文件签名（签名必须在打包 zip 之前完成）：
-
-1. `dist/EngineerDiff/EngineerDiff.exe`
-2. 便携版 zip 内的 `EngineerDiff.exe`
-3. `release/EngineerDiff-<version>-Setup-x64.exe`
+需要对 `dist/EngineerDiff/EngineerDiff.exe` 签名，**且必须在打包便携 zip 之前完成**，
+这样 zip 内的 exe 才带签名；签名后重新生成 `sha256sums.txt`。
 
 可使用：
 
@@ -79,5 +76,5 @@ CODE_SIGN_PFX_PASSWORD
 - 虚拟机；
 - 等待签名版发布。
 
-当前 [v1.2.7 Release](https://github.com/youyoudezhuzhu/engineerdiff/releases) 是未签名构建，
-请仅在你信任来源的前提下核对 SHA-256 后使用。
+当前已发布 Release 与 1.3.2 构建均为未签名产物，请仅在你信任来源的前提下核对
+SHA-256 后使用。

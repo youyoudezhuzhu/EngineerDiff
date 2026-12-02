@@ -60,17 +60,30 @@ class AboutDialog(QDialog):
         root.addWidget(self.lbl_version)
         root.addSpacing(6)
         self.lbl_note = QLabel(
-            "本地离线运行，不上传文件。TXT / CSV / Excel / 图片 OCR 差异直接标注在原始内容上。\n"
-            "第三方组件版权与许可证见安装目录 LICENSES 与 THIRD-PARTY-NOTICES.md。"
+            "本地运行，不上传文件；检查更新仅访问 GitHub Releases。\n"
+            "TXT / CSV / Excel / 图片 OCR 差异直接标注在原始内容上。\n"
+            "第三方组件版权与许可证见程序目录 LICENSES 与 THIRD-PARTY-NOTICES.md。"
         )
         self.lbl_note.setWordWrap(True)
         self.lbl_note.setAlignment(Qt.AlignmentFlag.AlignCenter)
         root.addWidget(self.lbl_note)
         root.addSpacing(8)
+        actions = QHBoxLayout()
+        actions.addStretch(1)
+        self.btn_update = QPushButton("检查更新…")
+        self.btn_update.clicked.connect(self._check_updates)
+        actions.addWidget(self.btn_update)
         btn = QPushButton("关闭")
         btn.clicked.connect(self.accept)
-        root.addWidget(btn, 0, Qt.AlignmentFlag.AlignHCenter)
+        actions.addWidget(btn)
+        actions.addStretch(1)
+        root.addLayout(actions)
         self.apply_theme()
+
+    def _check_updates(self) -> None:
+        from .update_dialog import check_updates_interactive
+
+        check_updates_interactive(self, self.btn_update)
 
     def apply_theme(self) -> None:
         p = theme.palette()

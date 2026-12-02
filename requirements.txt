@@ -1,6 +1,6 @@
 # EngineerDiff 运行时依赖（与 pyproject.toml [project].dependencies 对齐）
 #
-# 关键版本按 Windows x64 / Python 3.11 锁定，便于 CI 与安装包可复现：
+# 关键版本按 Windows x64 / Python 3.11 锁定，便于 CI 与便携包可复现：
 #   - 单一 OpenCV 发行包：只装 opencv-python==4.10.0.84（rapidocr 的传递依赖也是
 #     它）。不要再装 opencv-python-headless，否则两个发行包互相覆盖 cv2 文件。
 #   - Pillow==11.1.0 与当前 .venv / OCR、图标生成实测一致。

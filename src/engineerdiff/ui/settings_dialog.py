@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -16,18 +17,22 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QScrollArea,
     QVBoxLayout,
+    QWidget,
 )
 
+from .. import version
 from ..models import AppSettings
 from . import theme
+from .update_dialog import check_updates_interactive
 
 
 class SettingsDialog(QDialog):
     def __init__(self, settings: AppSettings, parent=None):
         super().__init__(parent)
         self.setWindowTitle("比较设置")
-        self.setMinimumWidth(520)
+        self.setMinimumWidth(540)
         self._settings = copy.deepcopy(settings)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 16, 16, 16)
@@ -35,8 +40,20 @@ class SettingsDialog(QDialog):
 
         tip = QLabel("设置将在下一次比较（或点击“重新比较”）时生效。默认严格比较，不忽略真实字符差异。")
         tip.setWordWrap(True)
-        tip.setStyleSheet("color:#616161;")
+        tip.setObjectName("subtle")
         layout.addWidget(tip)
+
+        # 设置项较多：内容放入滚动区，小屏/低分辨率下不会超出屏幕，按钮始终可见。
+        body = QWidget()
+        body_layout = QVBoxLayout(body)
+        body_layout.setContentsMargins(0, 0, 4, 0)
+        body_layout.setSpacing(10)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setWidget(body)
+        layout.addWidget(scroll, 1)
 
         appearance_group = QGroupBox("外观")
         af = QFormLayout(appearance_group)
@@ -45,7 +62,7 @@ class SettingsDialog(QDialog):
         self.cb_theme.addItem("浅色", "light")
         self.cb_theme.addItem("深色", "dark")
         af.addRow("界面主题：", self.cb_theme)
-        layout.addWidget(appearance_group)
+        body_layout.addWidget(appearance_group)
 
         text_group = QGroupBox("文本比较")
         tf = QFormLayout(text_group)
@@ -58,7 +75,7 @@ class SettingsDialog(QDialog):
         tf.addRow(self.cb_outer_space)
         tf.addRow(self.cb_all_space)
         tf.addRow(self.cb_case)
-        layout.addWidget(text_group)
+        body_layout.addWidget(text_group)
 
         sheet_group = QGroupBox("表格 / Excel 比较")
         sf = QFormLayout(sheet_group)
@@ -80,7 +97,7 @@ class SettingsDialog(QDialog):
         sf.addRow("公式比较：", self.cb_formula)
         sf.addRow("数值容差：", self.spin_tolerance)
         sf.addRow(self.cb_smart_rows)
-        layout.addWidget(sheet_group)
+        body_layout.addWidget(sheet_group)
 
         ocr_group = QGroupBox("图片 OCR 比较")
         of = QFormLayout(ocr_group)
@@ -95,12 +112,12 @@ class SettingsDialog(QDialog):
         self.btn_clear_cache = QPushButton("清除 OCR 缓存")
         self.btn_clear_cache.setObjectName("tool")
         self.lbl_cache = QLabel("")
-        self.lbl_cache.setStyleSheet("color:#757575;")
+        self.lbl_cache.setObjectName("subtle")
         cache_row = QHBoxLayout()
         cache_row.addWidget(self.btn_clear_cache)
         cache_row.addWidget(self.lbl_cache, 1)
         of.addRow(cache_row)
-        layout.addWidget(ocr_group)
+        body_layout.addWidget(ocr_group)
 
         common_group = QGroupBox("通用")
         cf = QFormLayout(common_group)
@@ -108,7 +125,24 @@ class SettingsDialog(QDialog):
         self.cb_sync_scroll = QCheckBox("默认同步滚动 / 同步缩放")
         cf.addRow(self.cb_sync_sheets)
         cf.addRow(self.cb_sync_scroll)
-        layout.addWidget(common_group)
+        body_layout.addWidget(common_group)
+
+        update_group = QGroupBox("更新")
+        uv = QVBoxLayout(update_group)
+        uv.setSpacing(6)
+        update_row = QHBoxLayout()
+        self.lbl_current_version = QLabel(f"当前版本 v{version.__version__}")
+        self.btn_check_update = QPushButton("检查更新…")
+        self.btn_check_update.setObjectName("tool")
+        self.btn_check_update.setToolTip("从 GitHub Releases 检查是否有新版本")
+        update_row.addWidget(self.lbl_current_version)
+        update_row.addStretch(1)
+        update_row.addWidget(self.btn_check_update)
+        uv.addLayout(update_row)
+        self.cb_auto_update = QCheckBox("启动时自动检查更新（仅访问 GitHub，不上传任何文件）")
+        uv.addWidget(self.cb_auto_update)
+        body_layout.addWidget(update_group)
+        body_layout.addStretch(1)
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
@@ -121,8 +155,15 @@ class SettingsDialog(QDialog):
         buttons.rejected.connect(self.reject)
         self.btn_defaults.clicked.connect(self._restore_defaults)
         self.btn_about.clicked.connect(self._show_about)
+        self.btn_check_update.clicked.connect(self._check_updates)
         layout.addWidget(buttons)
         self._load(settings)
+
+        height = 760
+        screen = QGuiApplication.primaryScreen()
+        if screen is not None:
+            height = min(height, max(520, screen.availableGeometry().height() - 120))
+        self.resize(560, height)
 
     def _load(self, s: AppSettings) -> None:
         idx = self.cb_theme.findData(s.theme)
@@ -139,6 +180,10 @@ class SettingsDialog(QDialog):
         self.cb_show_boxes.setChecked(s.image.show_boxes)
         self.cb_sync_sheets.setChecked(s.sync_sheets)
         self.cb_sync_scroll.setChecked(s.sync_scroll)
+        self.cb_auto_update.setChecked(s.auto_check_updates)
+
+    def _check_updates(self) -> None:
+        check_updates_interactive(self, self.btn_check_update)
 
     def _show_about(self) -> None:
         from .about_dialog import AboutDialog
@@ -162,4 +207,5 @@ class SettingsDialog(QDialog):
         s.image.show_boxes = self.cb_show_boxes.isChecked()
         s.sync_sheets = self.cb_sync_sheets.isChecked()
         s.sync_scroll = self.cb_sync_scroll.isChecked()
+        s.auto_check_updates = self.cb_auto_update.isChecked()
         return s

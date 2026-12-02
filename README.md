@@ -9,7 +9,8 @@
 EngineerDiff 用于核对装置软件版本、保护定值表、配置文件、Excel 工作簿和装置界面截图。
 差异**直接标在原始内容上**：文本标到字符，Excel 标到单元格与 Sheet，截图标到原文字位置。
 
-所有比较完全在本机完成；OCR 模型随安装包内置，**不联网、不上传文件、无需安装 Python / Office**。
+所有比较完全在本机完成；OCR 模型随便携包内置，**不上传文件、无需安装 Python / Office**。
+桌面版仅在手动或自动“检查更新”时访问 GitHub Releases，不发送任何文件或使用统计。
 
 > **网页版（免安装）**：<https://youyoudezhuzhu.github.io/EngineerDiff/>
 > 支持 TXT / CSV / XLSX / XLS 与批量比较，手机可直接打开查看和选文件；
@@ -31,7 +32,8 @@ EngineerDiff 用于核对装置软件版本、保护定值表、配置文件、E
 - **表格可调**：Excel/CSV 可拖动列标/行号边界调整列宽行高，不修改原文件；
 - **OCR 校对**：查看文字框与置信度、修改识别文本、人工建立左右对应后重新比较；
 - **网页版**：免安装、手机可看、可离线（PWA），TXT / CSV / Excel + 批量比较与桌面版结果一致；
-- 纯离线，无账号、无云服务、无文件上传。
+- **应用内更新**：桌面版可检查、下载并安装新版本，自动校验 SHA-256；
+- 无账号、无云服务、无文件上传，比较过程纯本地。
 
 ## 界面
 
@@ -51,8 +53,9 @@ EngineerDiff 用于核对装置软件版本、保护定值表、配置文件、E
 
 从 [GitHub Releases](https://github.com/youyoudezhuzhu/EngineerDiff/releases/latest) 下载：
 
-- `EngineerDiff-1.2.7-Setup-x64.exe`：Windows 10/11 x64 安装包；
-- `EngineerDiff-1.2.7-portable-win64.zip`：便携版，解压后保持 `_internal` 目录完整。
+- `EngineerDiff-1.3.2-portable-win64.zip`：Windows 10/11 x64 便携版；
+- 解压到任意可写目录（无需安装或管理员权限），保持 `EngineerDiff.exe` 与 `_internal\`
+  的相对位置；启动后可从“设置 → 更新”或标题栏版本提示检查更新。
 
 使用步骤：
 
@@ -66,8 +69,8 @@ EngineerDiff 用于核对装置软件版本、保护定值表、配置文件、E
 ## 系统要求
 
 - Windows 10 / 11 x64，4 GB 内存以上；
-- 默认按当前用户安装，无需管理员权限；
-- 无需 Office、Python、VC++ 运行库或联网（VC++ release DLL 随包）。
+- 便携版解压即用，无需安装、无需管理员权限；
+- 无需 Office、Python、VC++ 运行库（VC++ release DLL 随包）；比较过程无需联网。
 
 ## 技术实现
 
@@ -75,7 +78,9 @@ EngineerDiff 用于核对装置软件版本、保护定值表、配置文件、E
 - 表格：openpyxl / xlrd 读取，严格坐标 + Sheet 名称配对，自绘虚拟化表格；
 - OCR：RapidOCR + ONNX Runtime（CPU），小图自适应检测、识别批大小 16、缓存与后台预识别；
 - 图片匹配：ORB / 文字锚点估计几何变换，结合文本相似度与邻域上下文；
-- 打包：PySide6 + PyInstaller onedir + Inno Setup，GitHub Actions 构建 Windows 安装包。
+- 打包：PySide6 + PyInstaller onedir 便携包，GitHub Actions 构建并发布 Windows x64 版本；
+- 更新：GitHub Releases API/重定向检查版本，下载便携包后校验 SHA-256，退出应用并由
+  PowerShell 原地替换文件，失败自动回滚。
 
 更多细节见 [架构说明](docs/architecture.md) 与 [OCR 性能报告](docs/ocr-performance.md)。
 
@@ -96,13 +101,14 @@ QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q
 node --test web/tests/*.test.mjs
 ```
 
-Windows 安装包构建：
+Windows 便携版构建：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1
 ```
 
-输出位于 `release\EngineerDiff-<version>-Setup-x64.exe` 与 `release\EngineerDiff-<version>-portable-win64.zip`。
+输出位于 `release\EngineerDiff-<version>-portable-win64.zip` 与 `release\sha256sums.txt`
+（构建脚本会先运行自检与解压冒烟，CI 还会在全新目录中复核）。
 
 ## 文档与许可证
 

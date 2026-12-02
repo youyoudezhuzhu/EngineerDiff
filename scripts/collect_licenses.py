@@ -50,7 +50,7 @@ BUILD_ONLY = {
     "engineerdiff",
 }
 
-# 实际随包的运行时组件与 SPDX 标识（以构建环境为准，未导入的包不会进入安装包）
+# 实际随包的运行时组件与 SPDX 标识（以构建环境为准，未导入的包不会进入便携包）
 SPDX: dict[str, str] = {
     "pyside6": "LGPL-3.0-only",
     "pyside6-essentials": "LGPL-3.0-only",
@@ -95,8 +95,8 @@ QT_LGPL_STATEMENT = """\
 ## PySide6 / Qt（LGPL-3.0-only）合规说明
 
 - 本软件以 **动态链接** 方式使用 PySide6（Qt for Python）与 Qt 6.8.1 共享库：
-  `PySide6/Qt6*.dll`、`PySide6/plugins/**` 以独立文件随 one-dir 安装包分发，
-  用户可自行替换为兼容版本的 Qt 库（见安装目录 `_internal/PySide6/`）。
+  `PySide6/Qt6*.dll`、`PySide6/plugins/**` 以独立文件随 one-dir 便携包分发，
+  用户可自行替换为兼容版本的 Qt 库（见程序目录 `_internal/PySide6/`）。
 - 本软件 **未修改** Qt/PySide6 源代码，也未静态链接 Qt 库。
 - 许可证全文见 `LICENSES/pyside6/LGPL-3.0-only.txt`（对应 LGPL-3.0 与 GPL-3.0）。
 - Qt 源码获取方式：<https://download.qt.io/official_releases/qt/>（版本 6.8.1），
@@ -162,7 +162,7 @@ def write_notices(dist_dir: Path, manifest: list[dict]) -> None:
         "EngineerDiff 本体以 MIT 许可证发布（见 `LICENSE`）。\n"
     )
     lines.append(
-        "> 说明：PyInstaller 按实际 import 收集模块，未导入的包不会进入安装包；"
+        "> 说明：PyInstaller 按实际 import 收集模块，未导入的包不会进入便携包；"
         "下表为构建环境中的运行时依赖，便于合规审计。\n"
     )
     lines.append("## 组件清单\n")
@@ -187,12 +187,8 @@ def write_notices(dist_dir: Path, manifest: list[dict]) -> None:
         "- **Python 运行时**（PyInstaller 随包分发）：PSF-2.0，见 `LICENSES/Python-3.11/PSF-2.0.txt`。\n"
         "- **PyInstaller bootloader**：GPL-2.0-or-later，附带允许分发非自由程序产物的特例；"
         "许可证见 `LICENSES/PyInstaller/COPYING.txt`。\n"
-        "- **Inno Setup**：安装程序由 Inno Setup 6 生成，其许可证见 "
-        "`LICENSES/Inno Setup/Inno-Setup-LICENSE.txt`；允许商业分发并要求保留版权声明。\n"
-        "- **Inno Setup 简体中文语言文件**：MIT，见 "
-        "`LICENSES/Inno Setup Chinese Translation/ChineseSimplified-Translation-MIT.txt`。\n"
         "- **字体**：应用界面使用系统字体；测试素材中的 Noto Sans SC（SIL OFL-1.1）"
-        "不随安装包分发。\n"
+        "不随便携包分发。\n"
     )
     (dist_dir / "THIRD-PARTY-NOTICES.md").write_text("\n".join(lines), encoding="utf-8")
 
@@ -201,7 +197,7 @@ def write_model_licenses(dist_dir: Path) -> None:
     models = find_models()
     lines = [
         "# OCR 模型许可与来源\n",
-        "EngineerDiff 内置的 OCR 模型来自 RapidOCR 发行包，随安装包离线分发，"
+        "EngineerDiff 内置的 OCR 模型来自 RapidOCR 发行包，随便携包离线分发，"
         "运行时不联网下载。\n",
         "## 引擎与模型来源\n",
         "- 推理引擎：`rapidocr-onnxruntime==1.4.4`（Apache-2.0，"
@@ -313,11 +309,6 @@ def main() -> int:
     extra_files: list[tuple[Path, str]] = [
         (PACKAGING_LICENSES / "PSF-2.0.txt", "Python-3.11/PSF-2.0.txt"),
         (pyinstaller_license or Path("__missing__"), "PyInstaller/COPYING.txt"),
-        (PACKAGING_LICENSES / "Inno-Setup-LICENSE.txt", "Inno Setup/Inno-Setup-LICENSE.txt"),
-        (
-            PACKAGING_LICENSES / "ChineseSimplified-Translation-MIT.txt",
-            "Inno Setup Chinese Translation/ChineseSimplified-Translation-MIT.txt",
-        ),
     ]
     for src, rel in extra_files:
         if src.is_file():

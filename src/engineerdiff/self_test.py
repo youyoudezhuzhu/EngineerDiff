@@ -1,4 +1,4 @@
-"""安装包自检。
+"""便携包自检。
 
 ``EngineerDiff.exe --self-test`` 在无界面情况下验证：核心比较引擎、Excel/CSV
 读写、内置 OCR 模型、图片比较流程。不依赖 Office、网络、外部 Python。
@@ -147,7 +147,7 @@ def run_self_test(report_path: str | Path = REPORT_NAME) -> int:
             from .ocr.engine import OcrService
 
             info = OcrService(cache_dir=tmp_path / "ocr-cache").model_info()
-            assert info["models_present"], "安装包内未找到 OCR 模型"
+            assert info["models_present"], "便携包内未找到 OCR 模型"
             assert len(info["models"]) >= 3, f"OCR 模型不完整：{info['models']}"
             return f"{len(info['models'])} 个模型，{info['backend']}，离线 CPU"
 

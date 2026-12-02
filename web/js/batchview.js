@@ -1,6 +1,6 @@
 /*
  * 批量比较页：一个基准 + 多个候选，任何候选不同即标红。
- * 布局与桌面版 1.2.7 对齐：同样式的“基准 / 全部”文件框，操作按钮在“全部”标题行。
+ * 布局与桌面版对齐：同样式的“基准 / 全部”文件框，操作按钮在“全部”标题行。
  */
 
 import { el, clear, formatBytes, icon, copyText, downloadText } from './dom.js';
@@ -289,6 +289,8 @@ export class BatchView {
     if (!this.files.length) {
       this.allList.append(el('div', { class: 'import-empty' }, '把同类型文件拖到此处，或点击右侧“选择”'));
     }
+    this.baselineBox.classList.toggle('is-empty', !baselineItem);
+    this.allBox.classList.toggle('is-empty', !this.files.length);
   }
 
   /* ---------------------------------------------------------------- 执行 */

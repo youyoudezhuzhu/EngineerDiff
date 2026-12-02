@@ -445,4 +445,5 @@ class AppSettings:
     sync_sheets: bool = True
     only_diffs: bool = False
     ocr_cache: bool = True
+    auto_check_updates: bool = True
     theme: str = "system"  # system / light / dark

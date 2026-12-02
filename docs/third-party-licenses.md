@@ -1,7 +1,7 @@
 # 第三方软件与许可证说明
 
 EngineerDiff 本体以 **MIT License** 发布，版权归 EngineerDiff contributors
-（见仓库根目录 `LICENSE`）。本文档整理随安装包/便携版分发的第三方软件、
+（见仓库根目录 `LICENSE`）。本文档整理随便携包分发的第三方软件、
 许可证、分发方式与合规措施。
 
 > 构建时 `scripts/collect_licenses.py` 会根据**实际安装的 Python 发行包**再次生成
@@ -46,7 +46,7 @@ EngineerDiff 本体以 **MIT License** 发布，版权归 EngineerDiff contribut
 本软件选择以 **LGPL-3.0** 方式使用 Qt for Python：
 
 1. **动态链接**：PySide6 与 Qt 6.8.1 以独立 DLL（`PySide6/Qt6*.dll`）和独立插件
-   （`PySide6/plugins/**`）随 one-dir 安装包分发，未做静态链接。安装目录
+   （`PySide6/plugins/**`）随 one-dir 便携包分发，未做静态链接。程序目录
    `_internal/PySide6/` 下的 Qt 库文件保持可替换。
 2. **未修改源代码**：未修改 Qt/PySide6 源码；所需源码可从 Qt 官方获取：
    - Qt 6.8.1 源码：<https://download.qt.io/official_releases/qt/6.8/6.8.1/>
@@ -55,13 +55,13 @@ EngineerDiff 本体以 **MIT License** 发布，版权归 EngineerDiff contribut
 3. **源码提供承诺**：如 LGPL-3.0 第 6 条适用，分发者将按用户要求提供对应版本的
    库源码或书面获取方式；欢迎通过项目 Issue 索取。
 4. **未使用 GPL-only 模块**：未链接 Qt WebEngine、Qt Charts（GPL 变体）等，
-   安装包中也不包含这些模块。
+   便携包中也不包含这些模块。
 5. **许可证全文**：`LICENSES/pyside6/LGPL-3.0-only.txt`（随包生成时复制），
    另附 GPL-3.0 全文（LGPL-3.0 引用 GPL-3.0）。
 6. **版权声明**：Qt 与 Qt 商标版权归 The Qt Company Oy 及其贡献者所有。
 
 用户替换 Qt 库的方法：关闭 EngineerDiff，备份并用兼容版本的
-`PySide6/Qt6*.dll`、插件替换安装目录 `_internal/PySide6/` 下对应文件即可（不同
+`PySide6/Qt6*.dll`、插件替换程序目录 `_internal/PySide6/` 下对应文件即可（不同
 Qt 小版本之间 ABI 兼容性由用户自行确认）。
 
 ## 3. OCR 模型许可与来源（RapidOCR / PaddleOCR）
@@ -126,21 +126,7 @@ Qt 小版本之间 ABI 兼容性由用户自行确认）。
   PyInstaller bootloader。许可证全文随包复制到 `LICENSES/PyInstaller/COPYING.txt`。
   <https://pyinstaller.org/en/stable/license.html>
 
-## 8. Inno Setup（安装程序）
-
-- 安装包由 **Inno Setup 6** 生成，许可证为 **Inno Setup License**（自定义许可，
-  允许商业分发，要求保留版权声明与出处）。许可证全文：
-  <https://jrsoftware.org/files/is/license.txt>，随包复制到
-  `LICENSES/Inno Setup/Inno-Setup-LICENSE.txt`。
-- 安装程序中文界面使用的 **Inno Setup 简体中文语言文件**由
-  [kira-96/Inno-Setup-Chinese-Simplified-Translation](https://github.com/kira-96/Inno-Setup-Chinese-Simplified-Translation)
-  维护，以 **MIT** 许可分发（Copyright (c) 2019-2020 kirakira），
-  全文见 `packaging/licenses/ChineseSimplified-Translation-MIT.txt` 与
-  `LICENSES/Inno Setup Chinese Translation/`。
-- Inno Setup 安装器自身不包含在 EngineerDiff 安装目录中；其生成的卸载程序与安装
-  代码属于安装包的一部分。
-
-## 9. Microsoft Visual C++ 运行库（VC++ Redistributable DLL）
+## 8. Microsoft Visual C++ 运行库（VC++ Redistributable DLL）
 
 - 随包 DLL：`msvcp140.dll`、`msvcp140_1.dll`、`msvcp140_2.dll`、
   `msvcp140_atomic_wait.dll`、`msvcp140_codecvt_ids.dll`、`vcruntime140.dll`、
@@ -153,30 +139,29 @@ Qt 小版本之间 ABI 兼容性由用户自行确认）。
   DLL，并保留 Microsoft 的版权。
   - 官方下载/说明：<https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist>
   - 如企业环境策略不允许随包分发，可在目标机安装官方
-    `VC_redist.x64.exe` 后删除安装目录中的对应 DLL（程序仍可运行）。
+    `VC_redist.x64.exe` 后删除程序目录中的对应 DLL（程序仍可运行）。
 - 这些 DLL 不属于 EngineerDiff 的 MIT 许可范围。
 
-## 10. 其他
+## 9. 其他
 
 - **Noto Sans SC 字体**：仅存在于仓库 `tests/assets/` 用于 OCR 测试合成截图，
-  **不随安装包分发**（其许可证为 SIL OFL-1.1，全文见 `tests/assets/OFL-1.1.txt`；
+  **不随便携包分发**（其许可证为 SIL OFL-1.1，全文见 `tests/assets/OFL-1.1.txt`；
   如需随包分发需另行附许可）。
 - **Qt 翻译文件**：若 PyInstaller 收集了 Qt 自带翻译文件，其许可证随 Qt
   （LGPL-3.0）。
 - **构建/测试工具**（pytest、xlwt、pip、setuptools 等）仅在构建机使用，
   不随应用分发。
-- **许可证原文目录**：安装目录 `LICENSES/`（构建时生成，含 `MANIFEST.json`）；
+- **许可证原文目录**：程序目录 `LICENSES/`（构建时生成，含 `MANIFEST.json`）；
   未在 wheel 中携带原文的组件（如 onnxruntime、PySide6、RapidOCR）使用
   `packaging/licenses/` 下的标准许可证文本，并在 MANIFEST 中标记来源。
 
-## 11. 合规自查清单（维护者）
+## 10. 合规自查清单（维护者）
 
 - [ ] `python scripts/check_deps.py` 通过（版本锁定、单一 OpenCV、OCR 模型齐全）。
 - [ ] `python scripts/collect_licenses.py --dist dist/EngineerDiff --strict` 无缺失项。
 - [ ] `LICENSES/MANIFEST.json` 中 `missing` 为空。
 - [ ] PySide6/Qt、GEOS、FFmpeg 等 LGPL 组件的动态库在 one-dir 中保持独立可替换。
-- [ ] 升级依赖或 Inno Setup 版本时，同步更新本文档、`packaging/licenses/` 与
-      `packaging/languages/ChineseSimplified.isl`。
+- [ ] 升级依赖版本时，同步更新本文档与 `packaging/licenses/`。
 
 ---
 

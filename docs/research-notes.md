@@ -1,5 +1,9 @@
 # EngineerDiff 开源项目调查笔记（证据版）
 
+> **历史文档（2026-10-30）**：产品后续决定**只发布便携版**，不再使用 Inno Setup；
+> 本文中关于安装包/Inno Setup 的段落仅保留为当时调研记录，当前分发方式见
+> [technical-selection.md](technical-selection.md) 与 [user-guide.md](user-guide.md)。
+>
 > 调查人：research-scout　调查日期：2026-10-30（Asia/Shanghai）
 > 目标：为 Windows 本地多格式文件差异工具 EngineerDiff（Python 3.11 + PySide6，主线 MIT，安装包需随附许可证/NOTICE）做技术选型。
 > 本文件记录实际执行的命令、clone 的 commit、许可证原文关键点、依赖、维护状态与可复用性判断。结论报告见 [technical-selection.md](technical-selection.md)。

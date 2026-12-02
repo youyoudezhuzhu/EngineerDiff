@@ -5,7 +5,7 @@
 #   * 在 Linux 开发机/CI 上验证 packaging/engineerdiff.spec 可解析、RapidOCR 3 个
 #     ONNX 模型与 config、ONNX Runtime/OpenCV 动态库、PySide6 Qt 插件确实进入 dist；
 #   * 用 QT_QPA_PLATFORM=offscreen 运行打包产物的 --self-test；
-#   * 真实 Windows 构建/安装包以 GitHub Actions windows-latest 为准。
+#   * 真实 Windows 构建/便携包以 GitHub Actions windows-latest 为准。
 #
 # 用法：
 #   scripts/build_linux_check.sh                # 完整检查（含 --self-test）
